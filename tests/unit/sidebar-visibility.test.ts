@@ -14,166 +14,122 @@ function sectionItems(sectionId: string) {
   return sidebarVisibility.getSectionItems(section);
 }
 
-test("system sidebar items: monitoring has activity at top then logs/audit/system groups", () => {
-  const items = sectionItems("monitoring");
-  assert.deepEqual(
-    items.map((item) => item.id),
-    [
-      "activity",
-      "logs",
-      "logs-proxy",
-      "logs-console",
-      "audit",
-      "audit-mcp",
-      "audit-a2a",
-      "health",
-      "runtime",
-    ]
-  );
-});
-
-test("primary sidebar items place limits after cache", () => {
-  const items = sectionItems("omni-proxy");
-  assert.deepEqual(
-    items.map((item) => item.id),
-    [
-      "endpoints",
-      "api-manager",
-      "providers",
-      "embedded-services",
-      "combos",
-      "combos-live",
-      "quota",
-      "costs-quota-share",
-      "context-settings",
-      "context-combos",
-      "context-caveman",
-      "context-rtk",
-      "context-headroom",
-      "context-session-dedup",
-      "context-ccr",
-      "context-llmlingua",
-      "context-lite",
-      "context-aggressive",
-      "context-ultra",
-      "compression-studio",
-      "cli-code",
-      "cli-agents",
-      "acp-agents",
-      "cloud-agents",
-      "agent-bridge",
-      "traffic-inspector",
-      "api-endpoints",
-      "webhooks",
-      "proxy",
-    ]
-  );
-});
-
-test("context sidebar section sits between primary and cli", () => {
-  const sectionIds = sidebarVisibility.SIDEBAR_SECTIONS.map((section) => section.id);
-  assert.deepEqual(sectionIds.slice(0, 4), ["home", "omni-proxy", "analytics", "costs"]);
-
-  const items = sectionItems("omni-proxy");
-  assert.deepEqual(
-    items
-      .filter((item) => item.id.startsWith("context-"))
-      .map((item) => ({ id: item.id, href: item.href })),
-    [
-      { id: "context-settings", href: "/dashboard/context/settings" },
-      { id: "context-combos", href: "/dashboard/context/combos" },
-      { id: "context-caveman", href: "/dashboard/context/caveman" },
-      { id: "context-rtk", href: "/dashboard/context/rtk" },
-      { id: "context-headroom", href: "/dashboard/context/headroom" },
-      { id: "context-session-dedup", href: "/dashboard/context/session-dedup" },
-      { id: "context-ccr", href: "/dashboard/context/ccr" },
-      { id: "context-llmlingua", href: "/dashboard/context/llmlingua" },
-      { id: "context-lite", href: "/dashboard/context/lite" },
-      { id: "context-aggressive", href: "/dashboard/context/aggressive" },
-      { id: "context-ultra", href: "/dashboard/context/ultra" },
-    ]
-  );
-});
-
-test("sidebar visibility drops stale entries from saved settings", () => {
-  const allSidebarItemIds = sidebarVisibility.SIDEBAR_SECTIONS.flatMap((section) =>
+function visibleSidebarItemIds() {
+  return sidebarVisibility.SIDEBAR_SECTIONS.flatMap((section) =>
     sidebarVisibility.getSectionItems(section).map((item) => item.id)
   );
+}
 
+test("slim sidebar exposes only retained product areas", () => {
+  assert.deepEqual(
+    sidebarVisibility.SIDEBAR_SECTIONS.map((section) => section.id),
+    ["omni-proxy", "analytics", "monitoring", "configuration"]
+  );
+
+  assert.deepEqual(
+    sectionItems("omni-proxy").map((item) => item.id),
+    ["api-manager", "providers", "combos", "proxy"]
+  );
+  assert.deepEqual(
+    sectionItems("analytics").map((item) => item.id),
+    ["analytics"]
+  );
+  assert.deepEqual(
+    sectionItems("monitoring").map((item) => item.id),
+    ["activity", "logs"]
+  );
+  assert.deepEqual(
+    sectionItems("configuration").map((item) => item.id),
+    [
+      "settings-general",
+      "settings-appearance",
+      "settings-routing",
+      "settings-resilience",
+      "settings-advanced",
+      "settings-security",
+    ]
+  );
+});
+
+test("slim sidebar removes user-visible entries for removed surfaces", () => {
+  const ids = new Set(visibleSidebarItemIds());
+  for (const removedId of [
+    "embedded-services",
+    "combos-live",
+    "context-settings",
+    "context-combos",
+    "compression-studio",
+    "cli-code",
+    "cli-agents",
+    "acp-agents",
+    "cloud-agents",
+    "agent-bridge",
+    "traffic-inspector",
+    "api-endpoints",
+    "webhooks",
+    "analytics-compression",
+    "analytics-search",
+    "analytics-evals",
+    "audit-mcp",
+    "audit-a2a",
+    "translator",
+    "playground",
+    "search-tools",
+    "memory",
+    "skills",
+    "agent-skills",
+    "mcp",
+    "a2a",
+    "plugins",
+    "media",
+    "batch",
+    "batch-files",
+    "settings-ai",
+    "settings-access-tokens",
+    "settings-feature-flags",
+    "settings-sidebar",
+  ]) {
+    assert.equal(ids.has(removedId), false, `${removedId} must not be visible in slim nav`);
+  }
+});
+
+test("sidebar visibility drops unknown stale entries from saved settings", () => {
   assert.equal(
     (sidebarVisibility.HIDEABLE_SIDEBAR_ITEM_IDS as readonly string[]).includes("auto-combo"),
     false
   );
-  assert.equal((allSidebarItemIds as string[]).includes("auto-combo"), false);
-  assert.equal(
-    (sidebarVisibility.HIDEABLE_SIDEBAR_ITEM_IDS as readonly string[]).includes("settings"),
-    false
-  );
-  assert.equal((allSidebarItemIds as string[]).includes("settings"), false);
   assert.deepEqual(sidebarVisibility.normalizeHiddenSidebarItems(["auto-combo" as any, "logs"]), [
     "logs",
   ]);
 });
 
-test("help sidebar exposes changelog after docs and issues", () => {
-  const items = sectionItems("help");
-  assert.deepEqual(
-    items.map((item) => ({
-      id: item.id,
-      href: item.href,
-      i18nKey: item.i18nKey,
-    })),
-    [
-      { id: "docs", href: "/docs", i18nKey: "docs" },
-      {
-        id: "issues",
-        href: "https://github.com/diegosouzapw/OmniRoute/issues",
-        i18nKey: "issues",
-      },
-      { id: "changelog", href: "/dashboard/changelog", i18nKey: "changelog" },
-    ]
-  );
-  assert.equal(sidebarVisibility.HIDEABLE_SIDEBAR_ITEM_IDS.includes("changelog"), true);
-});
-
-test("plugins (marketplace) has a discoverable sidebar entry (#3656 follow-up)", async () => {
-  const items = sectionItems("agentic-features");
-  const plugins = items.find((item) => item.id === "plugins");
-  assert.ok(plugins, "expected a plugins item in the agentic-features section");
-  assert.equal(plugins.href, "/dashboard/plugins");
-  assert.equal(sidebarVisibility.HIDEABLE_SIDEBAR_ITEM_IDS.includes("plugins"), true);
-
-  // It must be a real page (plugin manager + marketplace tab), not a legacy redirect stub.
-  const pluginsPage = await readFile(
-    join(repoRoot, "src/app/(dashboard)/dashboard/plugins/page.tsx"),
-    "utf8"
-  );
-  assert.doesNotMatch(pluginsPage, /^\s*redirect\(/m);
-  assert.match(pluginsPage, /marketplace/i);
-});
-
-test("legacy dashboard routes redirect to their consolidated surfaces", async () => {
-  const autoComboPage = await readFile(
-    join(repoRoot, "src/app/(dashboard)/dashboard/auto-combo/page.tsx"),
-    "utf8"
-  );
-  const usagePage = await readFile(
-    join(repoRoot, "src/app/(dashboard)/dashboard/usage/page.tsx"),
-    "utf8"
-  );
+test("legacy settings tabs for removed surfaces redirect to retained pages", async () => {
   const settingsPage = await readFile(
     join(repoRoot, "src/app/(dashboard)/dashboard/settings/page.tsx"),
     "utf8"
   );
-
-  assert.match(autoComboPage, /redirect\("\/dashboard\/combos\?filter=intelligent"\)/);
-  assert.match(usagePage, /redirect\("\/dashboard\/logs"\)/);
-  assert.match(settingsPage, /redirect\(resolveSettingsRoute\(tab\)\)/);
-  assert.match(settingsPage, /\/dashboard\/settings\/general/);
-
-  const compressionPage = await readFile(
-    join(repoRoot, "src/app/(dashboard)/dashboard/compression/page.tsx"),
+  const aiPage = await readFile(
+    join(repoRoot, "src/app/(dashboard)/dashboard/settings/ai/page.tsx"),
     "utf8"
   );
-  assert.match(compressionPage, /redirect\("\/dashboard\/context\/caveman"\)/);
+  const featureFlagsPage = await readFile(
+    join(repoRoot, "src/app/(dashboard)/dashboard/settings/feature-flags/page.tsx"),
+    "utf8"
+  );
+  const sidebarPage = await readFile(
+    join(repoRoot, "src/app/(dashboard)/dashboard/settings/sidebar/page.tsx"),
+    "utf8"
+  );
+  const accessTokensPage = await readFile(
+    join(repoRoot, "src/app/(dashboard)/dashboard/settings/access-tokens/page.tsx"),
+    "utf8"
+  );
+
+  assert.match(settingsPage, /ai:\s*"\/dashboard\/settings\/general"/);
+  assert.match(settingsPage, /featureFlags:\s*"\/dashboard\/settings\/general"/);
+  assert.match(settingsPage, /sidebar:\s*"\/dashboard\/settings\/appearance"/);
+  assert.match(aiPage, /redirect\("\/dashboard\/settings\/general"\)/);
+  assert.match(featureFlagsPage, /redirect\("\/dashboard\/settings\/general"\)/);
+  assert.match(sidebarPage, /redirect\("\/dashboard\/settings\/appearance"\)/);
+  assert.match(accessTokensPage, /redirect\("\/dashboard\/api-manager"\)/);
 });

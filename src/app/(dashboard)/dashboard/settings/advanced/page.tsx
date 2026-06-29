@@ -3,7 +3,6 @@
 import DebugModeCard from "../components/DebugModeCard";
 import PayloadRulesTab from "../components/PayloadRulesTab";
 import RequestLimitsTab from "../components/RequestLimitsTab";
-import CliproxyapiSettingsTab from "../components/CliproxyapiSettingsTab";
 
 export default function SettingsAdvancedPage() {
   return (
@@ -11,7 +10,6 @@ export default function SettingsAdvancedPage() {
       <DebugModeCard />
       <PayloadRulesTab />
       <RequestLimitsTab />
-      <CliproxyapiSettingsTab />
     </div>
   );
 }

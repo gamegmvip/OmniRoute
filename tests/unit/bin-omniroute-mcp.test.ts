@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { platform } from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 describe("bin/omniroute.mjs MCP path handling", () => {
   it("pathToFileURL converts Windows paths to valid file:// URLs", () => {
@@ -51,5 +55,24 @@ describe("bin/omniroute.mjs MCP path handling", () => {
     assert.ok(fileUrl.href.startsWith("file:///"), "URL should be valid for import");
     const parsedUrl = new URL(fileUrl.href);
     assert.equal(parsedUrl.protocol, "file:", "URL should be parseable");
+  });
+
+  it("omniroute --mcp exits without starting the MCP server in slim build", async () => {
+    try {
+      await execFileAsync(process.execPath, ["bin/omniroute.mjs", "--mcp"], {
+        cwd: process.cwd(),
+        env: {
+          ...process.env,
+          OMNIROUTE_CLI_SKIP_REPO_ENV: "1",
+          OMNIROUTE_NO_UPDATE_NOTIFIER: "1",
+        },
+        timeout: 15_000,
+      });
+      assert.fail("expected --mcp to exit non-zero");
+    } catch (error: any) {
+      assert.equal(error.code, 2);
+      assert.match(String(error.stderr), /MCP stdio transport was removed/);
+      assert.doesNotMatch(String(error.stderr), /Failed to start MCP server/);
+    }
   });
 });

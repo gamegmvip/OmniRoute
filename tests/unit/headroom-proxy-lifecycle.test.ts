@@ -7,6 +7,8 @@ import {
   buildHeadroomStatus,
 } from "../../src/lib/headroom/detect";
 import { isLocalOnlyPath } from "../../src/server/authz/routeGuard";
+const headroomStartRoute = await import("../../src/app/api/headroom/start/route.ts");
+const headroomStopRoute = await import("../../src/app/api/headroom/stop/route.ts");
 
 // ──────────────────────────────────────────────────────────────────────────────
 // 1. Route guard: /api/headroom/{start,stop} MUST be classified LOCAL_ONLY
@@ -17,6 +19,18 @@ test("isLocalOnlyPath gates /api/headroom/start and /stop", () => {
   assert.equal(isLocalOnlyPath("/api/headroom/stop"), true);
   // status is a read-only probe — keep it accessible (matches upstream b55cf36d).
   assert.equal(isLocalOnlyPath("/api/headroom/status"), false);
+});
+
+test("headroom start/stop lifecycle routes are gone in slim build", async () => {
+  const start = await headroomStartRoute.POST();
+  const stop = await headroomStopRoute.POST();
+  assert.equal(start.status, 410);
+  assert.equal(stop.status, 410);
+
+  const startBody = await start.json();
+  const stopBody = await stop.json();
+  assert.match(startBody.error.message, /removed in the slim gateway build/);
+  assert.match(stopBody.error.message, /removed in the slim gateway build/);
 });
 
 // ──────────────────────────────────────────────────────────────────────────────

@@ -4,7 +4,7 @@
  * OmniRoute CLI entry point.
  *
  * Special bypasses (handled before Commander):
- *   --mcp                     Start MCP server over stdio
+ *   --mcp                     Removed in the slim gateway build
  *   reset-encrypted-columns   Recovery tool for broken encrypted credentials
  *
  * All other commands are routed through Commander (bin/cli/program.mjs).
@@ -91,6 +91,11 @@ function loadEnvFile() {
 }
 
 loadEnvFile();
+
+if (process.argv.includes("--mcp")) {
+  console.error("\x1b[31m✖ MCP stdio transport was removed in the slim gateway build.\x1b[0m");
+  process.exit(2);
+}
 
 // Generate STORAGE_ENCRYPTION_KEY if not set (persisted to ~/.omniroute/.env)
 // This ensures the key survives across upgrades and is not regenerated on each install.
@@ -190,17 +195,6 @@ process.on("exit", () => {
     });
   }
 });
-
-if (process.argv.includes("--mcp")) {
-  try {
-    const { startMcpCli } = await import(pathToFileURL(join(ROOT, "bin", "mcp-server.mjs")).href);
-    await startMcpCli(ROOT);
-  } catch (err) {
-    console.error("\x1b[31m✖ Failed to start MCP server:\x1b[0m", err.message || err);
-    process.exit(1);
-  }
-  process.exit(0);
-}
 
 if (process.argv.includes("reset-encrypted-columns")) {
   const { runResetEncryptedColumns } = await import(

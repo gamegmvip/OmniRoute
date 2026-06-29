@@ -1,7 +1,5 @@
-"use client";
-
-import AccessTokensTab from "../components/AccessTokensTab";
+import { redirect } from "next/navigation";
 
 export default function SettingsAccessTokensPage() {
-  return <AccessTokensTab />;
+  redirect("/dashboard/api-manager");
 }

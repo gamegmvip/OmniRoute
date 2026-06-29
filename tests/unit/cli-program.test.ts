@@ -124,6 +124,34 @@ test("program registers 'update' command", () => {
   assert.ok(cmd, "update command exists");
 });
 
+test("slim CLI does not register removed surface commands", () => {
+  const program = createProgram();
+  const commandNames = new Set(program.commands.map((command) => command.name()));
+  for (const removedCommand of [
+    "memory",
+    "skills",
+    "cloud",
+    "eval",
+    "webhooks",
+    "compression",
+    "files",
+    "batches",
+    "translator",
+    "context-eng",
+    "oneproxy",
+    "mcp",
+    "a2a",
+    "tunnel",
+    "plugin",
+  ]) {
+    assert.equal(
+      commandNames.has(removedCommand),
+      false,
+      `${removedCommand} must not be registered in the slim CLI`
+    );
+  }
+});
+
 // ─── exitOverride / --help via Commander ─────────────────────────────────────
 
 test("--help throws CommanderError with exit code 0", async () => {

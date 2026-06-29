@@ -2,15 +2,16 @@ import { redirect } from "next/navigation";
 
 const LEGACY_TAB_ROUTES: Record<string, string> = {
   advanced: "/dashboard/settings/advanced",
-  ai: "/dashboard/settings/ai",
+  ai: "/dashboard/settings/general",
   appearance: "/dashboard/settings/appearance",
-  featureFlags: "/dashboard/settings/feature-flags",
-  "feature-flags": "/dashboard/settings/feature-flags",
+  "access-tokens": "/dashboard/api-manager",
+  featureFlags: "/dashboard/settings/general",
+  "feature-flags": "/dashboard/settings/general",
   general: "/dashboard/settings/general",
   resilience: "/dashboard/settings/resilience",
   routing: "/dashboard/settings/routing",
   security: "/dashboard/settings/security",
-  sidebar: "/dashboard/settings/sidebar",
+  sidebar: "/dashboard/settings/appearance",
 };
 
 type SettingsPageProps = {
