@@ -1,8 +1,27 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-// Test marketplace route module existence and type contracts.
-// Full HTTP integration tests require the Next.js test harness.
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-plugins-marketplace-"));
+const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
+
+process.env.DATA_DIR = TEST_DATA_DIR;
+
+const core = await import("../../src/lib/db/core.ts");
+
+function cleanup() {
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+  if (ORIGINAL_DATA_DIR === undefined) {
+    delete process.env.DATA_DIR;
+  } else {
+    process.env.DATA_DIR = ORIGINAL_DATA_DIR;
+  }
+}
+
+process.once("exit", cleanup);
 
 describe("plugin marketplace", () => {
   describe("route module exists", () => {
@@ -19,7 +38,6 @@ describe("plugin marketplace", () => {
       const plugins = await listMarketplacePlugins();
       assert.ok(Array.isArray(plugins));
       assert.ok(plugins.length > 0);
-      // Each entry should have a name
       for (const p of plugins) {
         assert.equal(typeof p.name, "string");
         assert.ok(p.name.length > 0);
@@ -67,9 +85,11 @@ describe("plugin marketplace", () => {
     });
   });
 
-  describe("isSafeMarketplaceUrl — SSRF guard", () => {
-    // A resolver stub so the DNS-resolution branch is deterministic in tests.
-    const resolveTo = (...ips: string[]) => async () => ips.map((address) => ({ address }));
+  describe("isSafeMarketplaceUrl - SSRF guard", () => {
+    const resolveTo =
+      (...ips: string[]) =>
+      async () =>
+        ips.map((address) => ({ address }));
 
     it("rejects non-http(s) protocols", async () => {
       const { isSafeMarketplaceUrl } = await import("../../src/lib/plugins/marketplace.ts");
@@ -80,35 +100,53 @@ describe("plugin marketplace", () => {
 
     it("rejects literal private/loopback IPv4 hosts", async () => {
       const { isSafeMarketplaceUrl } = await import("../../src/lib/plugins/marketplace.ts");
-      for (const h of ["http://127.0.0.1", "http://10.0.0.5", "http://192.168.1.1", "http://169.254.169.254"]) {
+      for (const h of [
+        "http://127.0.0.1",
+        "http://10.0.0.5",
+        "http://192.168.1.1",
+        "http://169.254.169.254",
+      ]) {
         assert.equal(await isSafeMarketplaceUrl(h, resolveTo("8.8.8.8")), false, h);
       }
     });
 
-    it("rejects literal IPv6 loopback / ULA / link-local hosts (the IPv4-only bypass)", async () => {
+    it("rejects literal IPv6 loopback / ULA / link-local hosts", async () => {
       const { isSafeMarketplaceUrl } = await import("../../src/lib/plugins/marketplace.ts");
-      for (const h of ["http://[::1]", "http://[fc00::1]", "http://[fd12:3456::1]", "http://[fe80::1]"]) {
+      for (const h of [
+        "http://[::1]",
+        "http://[fc00::1]",
+        "http://[fd12:3456::1]",
+        "http://[fe80::1]",
+      ]) {
         assert.equal(await isSafeMarketplaceUrl(h, resolveTo("8.8.8.8")), false, h);
       }
     });
 
-    it("rejects a public hostname that RESOLVES to a private IPv4 (DNS rebinding / public→private)", async () => {
+    it("rejects a public hostname that resolves to private IPv4", async () => {
       const { isSafeMarketplaceUrl } = await import("../../src/lib/plugins/marketplace.ts");
-      assert.equal(await isSafeMarketplaceUrl("https://evil.example.com", resolveTo("10.1.2.3")), false);
-      assert.equal(await isSafeMarketplaceUrl("https://evil.example.com", resolveTo("169.254.169.254")), false);
+      assert.equal(
+        await isSafeMarketplaceUrl("https://evil.example.com", resolveTo("10.1.2.3")),
+        false
+      );
+      assert.equal(
+        await isSafeMarketplaceUrl("https://evil.example.com", resolveTo("169.254.169.254")),
+        false
+      );
     });
 
-    it("rejects a public hostname that resolves to a private IPv6 (AAAA bypass)", async () => {
+    it("rejects a public hostname that resolves to private IPv6", async () => {
       const { isSafeMarketplaceUrl } = await import("../../src/lib/plugins/marketplace.ts");
-      // Public-looking A but private AAAA — must reject because ALL records are validated.
       assert.equal(
         await isSafeMarketplaceUrl("https://evil.example.com", resolveTo("8.8.8.8", "::1")),
         false
       );
-      assert.equal(await isSafeMarketplaceUrl("https://evil.example.com", resolveTo("fc00::1")), false);
+      assert.equal(
+        await isSafeMarketplaceUrl("https://evil.example.com", resolveTo("fc00::1")),
+        false
+      );
     });
 
-    it("rejects on DNS failure or empty resolution (fail-closed)", async () => {
+    it("rejects on DNS failure or empty resolution", async () => {
       const { isSafeMarketplaceUrl } = await import("../../src/lib/plugins/marketplace.ts");
       const throwing = async () => {
         throw new Error("ENOTFOUND");
@@ -120,7 +158,10 @@ describe("plugin marketplace", () => {
     it("accepts a public hostname resolving only to public addresses", async () => {
       const { isSafeMarketplaceUrl } = await import("../../src/lib/plugins/marketplace.ts");
       assert.equal(
-        await isSafeMarketplaceUrl("https://registry.example.com", resolveTo("93.184.216.34", "2606:2800:220:1::1")),
+        await isSafeMarketplaceUrl(
+          "https://registry.example.com",
+          resolveTo("93.184.216.34", "2606:2800:220:1::1")
+        ),
         true
       );
     });

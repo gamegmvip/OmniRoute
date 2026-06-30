@@ -1,46 +1,13 @@
-/**
- * MCP SSE Transport — /api/mcp/sse
- *
- * Endpoints:
- *   GET    — open SSE stream for bidirectional communication
- *   POST   — send JSON-RPC messages to the MCP server
- */
+import { createSlimRemovedHandler } from "@/lib/api/slimRemoved";
 
-import { NextRequest, NextResponse } from "next/server";
-import { getSettings } from "@/lib/db/settings";
-import { handleMcpSSE } from "../../../../../open-sse/mcp-server/httpTransport";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+export const dynamic = "force-dynamic";
 
-async function guardEnabled(): Promise<NextResponse | null> {
-  const settings = await getSettings();
-  if (!settings.mcpEnabled) {
-    return NextResponse.json(
-      { error: "MCP server is disabled. Enable it from the Endpoints page." },
-      { status: 503 }
-    );
-  }
-  const transport = (settings.mcpTransport as string) || "stdio";
-  if (transport !== "sse") {
-    return NextResponse.json(
-      { error: `MCP transport is set to "${transport}", not "sse". Change it from Settings.` },
-      { status: 400 }
-    );
-  }
-  return null;
+const removed = createSlimRemovedHandler("MCP API");
+
+export async function GET(request: Request): Promise<Response> {
+  return removed(request);
 }
 
-export async function GET(request: NextRequest) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-  const blocked = await guardEnabled();
-  if (blocked) return blocked;
-  return handleMcpSSE(request);
-}
-
-export async function POST(request: NextRequest) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-  const blocked = await guardEnabled();
-  if (blocked) return blocked;
-  return handleMcpSSE(request);
+export async function POST(request: Request): Promise<Response> {
+  return removed(request);
 }

@@ -180,13 +180,7 @@ test("middleware hook registry routes require management authentication before s
   }
 });
 
-test("MCP transport and inspection routes require management authentication", () => {
-  // /api/mcp/* is classified as LOCAL_ONLY in routeGuard.ts, but that
-  // classification only takes effect inside runAuthzPipeline, which is not
-  // invoked by Next.js in production (src/proxy.ts vs middleware.ts). Each
-  // route must self-enforce. requireManagementAuth covers: CLI machine
-  // token (loopback), dashboard session cookie, and manage-scope API key —
-  // matching the documented bypasses in LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES.
+test("MCP transport and inspection routes use the management-authenticated slim removed helper", () => {
   const routePaths = [
     "src/app/api/mcp/status/route.ts",
     "src/app/api/mcp/tools/route.ts",
@@ -196,14 +190,16 @@ test("MCP transport and inspection routes require management authentication", ()
     "src/app/api/mcp/stream/route.ts",
   ];
 
+  const helper = fs.readFileSync("src/lib/api/slimRemoved.ts", "utf8");
+  assert.ok(helper.includes('from "@/lib/api/requireManagementAuth"'));
+  assert.ok(helper.includes("const authError = await requireManagementAuth(request);"));
+  assert.ok(helper.includes("if (authError) return authError;"));
+
   for (const routePath of routePaths) {
     const content = fs.readFileSync(routePath, "utf8");
-    assert.ok(content.includes('from "@/lib/api/requireManagementAuth"'), routePath);
-    assert.ok(
-      content.includes("const authError = await requireManagementAuth(request);"),
-      routePath
-    );
-    assert.ok(content.includes("if (authError) return authError;"), routePath);
+    assert.ok(content.includes('from "@/lib/api/slimRemoved"'), routePath);
+    assert.ok(content.includes("createSlimRemovedHandler"), routePath);
+    assert.ok(content.includes("MCP API"), routePath);
   }
 });
 
