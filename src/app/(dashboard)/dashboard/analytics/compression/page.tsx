@@ -1,7 +1,5 @@
-"use client";
+﻿import { notFound } from "next/navigation";
 
-import CompressionAnalyticsTab from "../CompressionAnalyticsTab";
-
-export default function AnalyticsCompressionPage() {
-  return <CompressionAnalyticsTab />;
+export default function RemovedPage() {
+  notFound();
 }

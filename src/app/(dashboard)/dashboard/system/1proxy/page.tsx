@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+﻿import { notFound } from "next/navigation";
 
-export default function OneProxyPage() {
-  redirect("/dashboard/system/proxy?tab=free-pool");
+export default function RemovedPage() {
+  notFound();
 }

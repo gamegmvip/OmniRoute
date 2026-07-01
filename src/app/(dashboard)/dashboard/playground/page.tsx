@@ -1,15 +1,5 @@
-// src/app/(dashboard)/dashboard/playground/page.tsx
-// Server component shell — delegates to PlaygroundStudio client component.
+﻿import { notFound } from "next/navigation";
 
-import { Suspense } from "react";
-import { PlaygroundStudio } from "./PlaygroundStudio";
-
-export const dynamic = "force-dynamic";
-
-export default function PlaygroundPage() {
-  return (
-    <Suspense fallback={null}>
-      <PlaygroundStudio />
-    </Suspense>
-  );
+export default function RemovedPage() {
+  notFound();
 }

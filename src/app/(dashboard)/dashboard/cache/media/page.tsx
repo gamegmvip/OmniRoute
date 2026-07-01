@@ -1,5 +1,5 @@
-import MediaPageClient from "./MediaPageClient";
+﻿import { notFound } from "next/navigation";
 
-export default function MediaPage() {
-  return <MediaPageClient />;
+export default function RemovedPage() {
+  notFound();
 }

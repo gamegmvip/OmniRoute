@@ -1,5 +1,5 @@
-import { OmniSkillsPageClient } from "./OmniSkillsPageClient";
+import { notFound } from "next/navigation";
 
 export default function Page() {
-  return <OmniSkillsPageClient />;
+  notFound();
 }

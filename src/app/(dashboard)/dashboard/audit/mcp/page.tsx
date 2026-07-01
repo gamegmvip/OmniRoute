@@ -1,7 +1,5 @@
-"use client";
+﻿import { notFound } from "next/navigation";
 
-import McpAuditTab from "../McpAuditTab";
-
-export default function AuditMcpPage() {
-  return <McpAuditTab />;
+export default function RemovedPage() {
+  notFound();
 }

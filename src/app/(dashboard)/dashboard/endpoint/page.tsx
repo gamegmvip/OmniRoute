@@ -1,5 +1,5 @@
-import EndpointPageClient from "./EndpointPageClient";
+﻿import { notFound } from "next/navigation";
 
-export default function EndpointPage() {
-  return <EndpointPageClient machineId="" />;
+export default function RemovedPage() {
+  notFound();
 }

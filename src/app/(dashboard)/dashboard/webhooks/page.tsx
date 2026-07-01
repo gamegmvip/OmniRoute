@@ -1,5 +1,5 @@
-import { WebhooksPageClient } from "./WebhooksPageClient";
+﻿import { notFound } from "next/navigation";
 
-export default function WebhooksPage() {
-  return <WebhooksPageClient />;
+export default function RemovedPage() {
+  notFound();
 }

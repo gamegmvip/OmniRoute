@@ -1,5 +1,5 @@
-import SearchToolsClient from "./SearchToolsClient";
+﻿import { notFound } from "next/navigation";
 
-export default function SearchToolsPage() {
-  return <SearchToolsClient />;
+export default function RemovedPage() {
+  notFound();
 }

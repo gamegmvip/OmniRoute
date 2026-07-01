@@ -1,10 +1,5 @@
-import { TrafficInspectorPageClient } from "./TrafficInspectorPageClient";
+﻿import { notFound } from "next/navigation";
 
-export const metadata = {
-  title: "Traffic Inspector — OmniRoute",
-  description: "Monitor LLM calls + debug any application's HTTPS traffic",
-};
-
-export default function TrafficInspectorPage() {
-  return <TrafficInspectorPageClient />;
+export default function RemovedPage() {
+  notFound();
 }

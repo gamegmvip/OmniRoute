@@ -43,24 +43,9 @@ import { registerRuntime } from "./runtime.mjs";
 import { registerTray } from "./tray.mjs";
 import { registerAutostart } from "./autostart.mjs";
 import { registerRepl } from "./repl.mjs";
-import { registerLaunch } from "./launch.mjs";
-import { registerLaunchCodex } from "./launch-codex.mjs";
-import { registerSetupCodex } from "./setup-codex.mjs";
-import { registerSetupClaude } from "./setup-claude.mjs";
-import { registerSetupOpencode } from "./setup-opencode.mjs";
-import { registerSetupCline } from "./setup-cline.mjs";
-import { registerSetupKilo } from "./setup-kilo.mjs";
-import { registerSetupContinue } from "./setup-continue.mjs";
-import { registerSetupCursor } from "./setup-cursor.mjs";
-import { registerSetupRoo } from "./setup-roo.mjs";
-import { registerSetupCrush } from "./setup-crush.mjs";
-import { registerSetupGoose } from "./setup-goose.mjs";
-import { registerSetupQwen } from "./setup-qwen.mjs";
-import { registerSetupAider } from "./setup-aider.mjs";
 import { registerConnect } from "./connect.mjs";
 import { registerContexts } from "./contexts.mjs";
 import { registerTokens } from "./tokens.mjs";
-import { registerConfigure } from "./configure.mjs";
 import { registerApiCommands } from "../api-commands/registry.mjs";
 
 export function registerCommands(program) {
@@ -110,23 +95,8 @@ export function registerCommands(program) {
   registerTray(program);
   registerAutostart(program);
   registerRepl(program);
-  registerLaunch(program);
-  registerLaunchCodex(program);
-  registerSetupCodex(program);
-  registerSetupClaude(program);
-  registerSetupOpencode(program);
-  registerSetupCline(program);
-  registerSetupKilo(program);
-  registerSetupContinue(program);
-  registerSetupCursor(program);
-  registerSetupRoo(program);
-  registerSetupCrush(program);
-  registerSetupGoose(program);
-  registerSetupQwen(program);
-  registerSetupAider(program);
   registerConnect(program);
   registerContexts(program);
   registerTokens(program);
-  registerConfigure(program);
   registerApiCommands(program);
 }

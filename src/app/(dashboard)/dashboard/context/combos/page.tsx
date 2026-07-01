@@ -1,5 +1,5 @@
-import CompressionCombosPageClient from "./CompressionCombosPageClient";
+﻿import { notFound } from "next/navigation";
 
-export default function CompressionCombosPage() {
-  return <CompressionCombosPageClient />;
+export default function RemovedPage() {
+  notFound();
 }

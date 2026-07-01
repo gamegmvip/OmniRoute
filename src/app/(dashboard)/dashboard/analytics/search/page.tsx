@@ -1,7 +1,5 @@
-"use client";
+﻿import { notFound } from "next/navigation";
 
-import SearchAnalyticsTab from "../SearchAnalyticsTab";
-
-export default function AnalyticsSearchPage() {
-  return <SearchAnalyticsTab />;
+export default function RemovedPage() {
+  notFound();
 }

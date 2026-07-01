@@ -1,7 +1,5 @@
-"use client";
+﻿import { notFound } from "next/navigation";
 
-import EvalsTab from "../../usage/components/EvalsTab";
-
-export default function AnalyticsEvalsPage() {
-  return <EvalsTab />;
+export default function RemovedPage() {
+  notFound();
 }

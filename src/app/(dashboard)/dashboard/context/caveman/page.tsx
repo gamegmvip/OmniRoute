@@ -1,5 +1,5 @@
-import CavemanContextPageClient from "./CavemanContextPageClient";
+﻿import { notFound } from "next/navigation";
 
-export default function CavemanContextPage() {
-  return <CavemanContextPageClient />;
+export default function RemovedPage() {
+  notFound();
 }
