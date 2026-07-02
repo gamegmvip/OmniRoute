@@ -1,4 +1,8 @@
-import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
+import {
+  removedFeatureHeadResponse,
+  removedFeatureOptionsResponse,
+  removedFeatureResponse,
+} from "@/app/api/_removedFeature";
 
 export const dynamic = "force-dynamic";
 

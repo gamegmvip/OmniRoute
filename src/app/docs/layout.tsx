@@ -12,7 +12,7 @@ export const metadata = {
     default: "OmniRoute Documentation",
   },
   description:
-    "Comprehensive documentation for OmniRoute AI gateway — setup, API, compression, deployment, and more.",
+    "Comprehensive documentation for OmniRoute AI gateway — setup, API, providers, routing, proxy, security, and resilience.",
   robots: {
     index: true,
     follow: true,

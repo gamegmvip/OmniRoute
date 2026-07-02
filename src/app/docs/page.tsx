@@ -5,11 +5,11 @@ import { source } from "@/lib/source";
 export const metadata: Metadata = {
   title: "OmniRoute Documentation",
   description:
-    "Everything you need to route, compress, and scale your AI — setup guides, API reference, compression, deployment, and more.",
+    "Everything you need to route, manage, and operate local AI gateway traffic — setup guides, API reference, providers, routing, proxy, security, and resilience.",
   openGraph: {
     title: "OmniRoute Documentation",
     description:
-      "Comprehensive docs for OmniRoute AI gateway — setup, API, compression, deployment, and more.",
+      "Comprehensive docs for OmniRoute AI gateway — setup, API, providers, routing, proxy, security, and resilience.",
     type: "website",
     url: "https://omniroute.online/docs",
   },
@@ -54,7 +54,7 @@ const sections = [
     subtitle: "Deep dive into architecture, APIs, and internals",
     icon: "code",
     color: "blue",
-    folders: ["architecture", "reference", "frameworks", "routing", "security", "compression", "ops"],
+    folders: ["architecture", "reference", "routing", "security", "ops"],
   },
 ];
 
@@ -66,7 +66,7 @@ export default function DocsHomePage() {
       <div className="text-center mb-16 mt-8">
         <h1 className="text-4xl font-bold text-fd-foreground mb-5">OmniRoute Documentation</h1>
         <p className="text-lg text-fd-muted-foreground mb-6">
-          Everything you need to route, compress, and scale your AI
+          Everything you need to route, manage, and operate local AI gateway traffic
         </p>
         <p className="text-sm text-fd-muted-foreground">
           Press{" "}

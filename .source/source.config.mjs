@@ -10,7 +10,6 @@ var docs = defineDocs({
       "./frameworks/**/*.md",
       "./routing/**/*.md",
       "./security/**/*.md",
-      "./compression/**/*.md",
       "./ops/**/*.md"
     ]
   }

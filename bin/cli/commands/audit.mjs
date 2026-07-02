@@ -37,7 +37,10 @@ const auditSchema = [
 ];
 
 function endpointFor(source) {
-  return source === "mcp" ? "/api/mcp/audit" : "/api/compliance/audit-log";
+  if (source === "mcp") {
+    throw new Error("MCP audit was removed in OmniRoute Slim; use --source compliance.");
+  }
+  return "/api/compliance/audit-log";
 }
 
 async function fetchAuditEntries(sources, params) {
@@ -55,13 +58,25 @@ async function fetchAuditEntries(sources, params) {
 }
 
 function resolveSources(source) {
-  if (source === "all") return ["compliance", "mcp"];
-  return [source ?? "compliance"];
+  if (!source || source === "all" || source === "compliance") return ["compliance"];
+  if (source === "mcp") {
+    throw new Error("MCP audit was removed in OmniRoute Slim; use --source compliance.");
+  }
+  throw new Error(`Unknown audit source: ${source}`);
+}
+
+function resolveSourcesOrExit(source) {
+  try {
+    return resolveSources(source);
+  } catch (err) {
+    process.stderr.write(`Error: ${err instanceof Error ? err.message : String(err)}\n`);
+    process.exit(1);
+  }
 }
 
 export async function runAuditTail(opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const sources = resolveSources(opts.source);
+  const sources = resolveSourcesOrExit(opts.source);
   const params = new URLSearchParams({ limit: String(opts.limit ?? 100) });
   const entries = await fetchAuditEntries(sources, params);
   entries.sort((a, b) => String(b.timestamp ?? "").localeCompare(String(a.timestamp ?? "")));
@@ -95,7 +110,7 @@ export async function runAuditTail(opts, cmd) {
 
 export async function runAuditSearch(query, opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const sources = resolveSources(opts.source);
+  const sources = resolveSourcesOrExit(opts.source);
   const params = new URLSearchParams({ q: query, limit: String(opts.limit ?? 200) });
   if (opts.since) params.set("since", opts.since);
   if (opts.until) params.set("until", opts.until);
@@ -107,7 +122,7 @@ export async function runAuditSearch(query, opts, cmd) {
 }
 
 export async function runAuditExport(file, opts, cmd) {
-  const sources = resolveSources(opts.source === "all" ? "compliance" : opts.source);
+  const sources = resolveSourcesOrExit(opts.source);
   const format = opts.format ?? "jsonl";
   const params = new URLSearchParams({ format });
   if (opts.since) params.set("since", opts.since);
@@ -132,9 +147,9 @@ export async function runAuditExport(file, opts, cmd) {
 
 export async function runAuditStats(opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const source = opts.source ?? "mcp";
+  const source = opts.source ?? "compliance";
   const params = new URLSearchParams({ period: opts.period ?? "7d" });
-  const endpoint = source === "mcp" ? "/api/mcp/audit/stats" : "/api/compliance/audit-log/stats";
+  const endpoint = `${endpointFor(source)}/stats`;
   const res = await apiFetch(`${endpoint}?${params}`);
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
@@ -146,7 +161,7 @@ export async function runAuditStats(opts, cmd) {
 
 export async function runAuditGet(id, opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const source = opts.source ?? "compliance";
+  const [source] = resolveSourcesOrExit(opts.source ?? "compliance");
   const endpoint = endpointFor(source);
   const res = await apiFetch(`${endpoint}/${id}`);
   if (!res.ok) {
@@ -191,7 +206,7 @@ export function registerAudit(program) {
   audit
     .command("stats")
     .description(t("audit.stats.description"))
-    .option("--source <s>", t("audit.source"), "mcp")
+    .option("--source <s>", t("audit.source"), "compliance")
     .option("--period <p>", t("audit.stats.period"), "7d")
     .action(runAuditStats);
 

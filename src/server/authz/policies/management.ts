@@ -132,11 +132,9 @@ export const managementPolicy: RoutePolicy = {
     // Carve-out: a small allow-list of LOCAL_ONLY paths (see
     // LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES) is reachable from non-loopback
     // when the caller presents EITHER (a) a valid API key with the `manage`
-    // scope, or (b) an authenticated dashboard session. This lets:
-    //   - headless / remote MCP clients drive the management surface with a
-    //     manage-scope Bearer key, and
-    //   - the Dashboard UI itself (cookie session) render its MCP pages
-    //     (/api/mcp/status, /api/mcp/tools) from a public hostname.
+    // scope, or (b) an authenticated dashboard session. Slim currently ships
+    // with an empty default bypass list; deployments can opt in for specific
+    // read-only local surfaces without reopening spawn-capable routes.
     //
     // The strict-loopback default still applies to everything else (notably
     // the subprocess-spawning /api/cli-tools/runtime/* surface, which is NOT
@@ -144,7 +142,11 @@ export const managementPolicy: RoutePolicy = {
     //
     // Anonymous (no Bearer / invalid key / wrong scope / no session) requests
     // still hit the same 403 LOCAL_ONLY they did before.
-    if (isLocalOnlyPath(path, ctx.request?.method) && !isLoopbackRequest(ctx) && !isPrivateLanRequest(ctx)) {
+    if (
+      isLocalOnlyPath(path, ctx.request?.method) &&
+      !isLoopbackRequest(ctx) &&
+      !isPrivateLanRequest(ctx)
+    ) {
       if (isLocalOnlyBypassableByManageScope(path)) {
         // Management auth is header-only — a URL-borne token must never satisfy a
         // manage-scope bypass of a LOCAL_ONLY route. See #3300 follow-up.
@@ -174,10 +176,9 @@ export const managementPolicy: RoutePolicy = {
             return reject(503, "AUTH_BACKEND_UNAVAILABLE", "Service temporarily unavailable");
           }
         }
-        // Dashboard session bypass: the Dashboard UI itself needs to render
-        // /api/mcp/status, /api/mcp/tools, etc. from a public hostname. Cookie
-        // auth is already proof of an authenticated admin — same trust level
-        // as a manage-scope Bearer for the surface in scope here.
+        // Dashboard session bypass: cookie auth is already proof of an
+        // authenticated admin for the local-only surface explicitly allowlisted
+        // by runtime settings.
         try {
           if (await isDashboardSessionAuthenticated(ctx.request)) {
             return allow({

@@ -22,18 +22,7 @@ export const ENDPOINT_CATEGORIES: readonly EndpointCategory[] = [
     id: "chat",
     label: "Chat / Messages",
     description: "Chat completions, text completions, messages, and responses",
-    prefixes: [
-      "/v1/chat/completions",
-      "/v1/completions",
-      "/v1/messages",
-      "/v1/responses",
-    ],
-  },
-  {
-    id: "search",
-    label: "Web Search",
-    description: "Web search and search analytics",
-    prefixes: ["/v1/search"],
+    prefixes: ["/v1/chat/completions", "/v1/completions", "/v1/messages", "/v1/responses"],
   },
   {
     id: "embeddings",
@@ -82,30 +71,6 @@ export const ENDPOINT_CATEGORIES: readonly EndpointCategory[] = [
     label: "Moderations",
     description: "Content moderation",
     prefixes: ["/v1/moderations"],
-  },
-  {
-    id: "batches",
-    label: "Batch Processing",
-    description: "Batch API operations",
-    prefixes: ["/v1/batches"],
-  },
-  {
-    id: "files",
-    label: "Files",
-    description: "File upload and management",
-    prefixes: ["/v1/files"],
-  },
-  {
-    id: "web-fetch",
-    label: "Web Fetch",
-    description: "Web page fetching",
-    prefixes: ["/v1/web"],
-  },
-  {
-    id: "agents",
-    label: "Agents / A2A",
-    description: "Agent-to-agent protocol and task execution",
-    prefixes: ["/v1/agents"],
   },
 ] as const;
 
