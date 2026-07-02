@@ -1,22 +1,22 @@
-import { getServiceRow } from "@/lib/db/versionManager";
-import { getOrInitSupervisor } from "../_lib";
-import { createErrorResponse } from "@/lib/api/errorResponse";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-const TOOL = "cliproxy";
+export const dynamic = "force-dynamic";
 
-export async function POST(): Promise<Response> {
-  try {
-    const row = await getServiceRow(TOOL);
-    if (!row || row.status === "not_installed") {
-      return createErrorResponse({ status: 409, message: "CLIProxyAPI não está instalado." });
-    }
+const FEATURE = "embedded-services";
 
-    const sup = await getOrInitSupervisor();
-    const status = await sup.start();
-    return Response.json(status);
-  } catch (err) {
-    const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
-    return createErrorResponse({ status: 503, message: msg });
-  }
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

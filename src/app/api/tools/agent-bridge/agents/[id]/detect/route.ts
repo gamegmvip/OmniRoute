@@ -1,39 +1,22 @@
-/**
- * GET /api/tools/agent-bridge/agents/[id]/detect
- * Run detection probe for an agent and return { installed, version?, path? }.
- * LOCAL_ONLY: registered in routeGuard.ts
- */
-import { detectAgent } from "@/mitm/detection/index";
-import type { AgentId } from "@/mitm/types";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
-import { createErrorResponse } from "@/lib/api/errorResponse";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-const VALID_IDS = new Set<AgentId>([
-  "antigravity",
-  "kiro",
-  "copilot",
-  "codex",
-  "cursor",
-  "zed",
-  "claude-code",
-  "open-code",
-  "trae",
-]);
+export const dynamic = "force-dynamic";
 
-type Params = { params: { id: string } };
+const FEATURE = "agent-bridge";
 
-export async function GET(_request: Request, { params }: Params): Promise<Response> {
-  const { id } = params;
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
 
-  if (!VALID_IDS.has(id as AgentId)) {
-    return createErrorResponse({ status: 404, message: `Unknown agent id: ${id}` });
-  }
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  try {
-    const result = detectAgent(id as AgentId);
-    return Response.json({ agentId: id, ...result });
-  } catch (err) {
-    const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
-    return createErrorResponse({ status: 500, message: msg });
-  }
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

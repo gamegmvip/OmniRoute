@@ -1,5 +1,22 @@
-/**
- * Re-exports the GET function from the analytics/compression route for the context analytics endpoint.
- * This is used to provide compression analytics data for the context analysis.
- */
-export { GET } from "@/app/api/analytics/compression/route";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
+
+export const dynamic = "force-dynamic";
+
+const FEATURE = "context-compression";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
+}

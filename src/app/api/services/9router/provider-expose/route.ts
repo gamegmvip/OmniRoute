@@ -1,40 +1,22 @@
-/**
- * POST /api/services/9router/provider-expose
- *
- * Toggle provider exposure for the 9router embedded service.
- * When enabled, 9Router models are discoverable as `9router/...` in OmniRoute routing.
- *
- * Body: { enabled: boolean }
- * Response: 204 No Content on success.
- *
- * Route is under /api/services/ — already classified LOCAL_ONLY in routeGuard.ts.
- */
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-import { z } from "zod";
-import { updateServiceField } from "@/lib/db/versionManager";
-import { createErrorResponse } from "@/lib/api/errorResponse";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+export const dynamic = "force-dynamic";
 
-const BodySchema = z.object({ enabled: z.boolean() });
+const FEATURE = "embedded-services";
 
-export async function POST(request: Request): Promise<Response> {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return createErrorResponse({ status: 400, message: "Invalid JSON body" });
-  }
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
 
-  const parsed = BodySchema.safeParse(body);
-  if (!parsed.success) {
-    return createErrorResponse({ status: 400, message: parsed.error.message });
-  }
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  try {
-    await updateServiceField("9router", "providerExpose", parsed.data.enabled);
-    return new Response(null, { status: 204 });
-  } catch (err) {
-    const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
-    return createErrorResponse({ status: 500, message: msg });
-  }
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

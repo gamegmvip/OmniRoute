@@ -1,26 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
-import { cleanupSemanticMemoryPoints } from "@/lib/memory/qdrant";
-import { getMemorySettings } from "@/lib/memory/settings";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export async function POST(request: NextRequest) {
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const dynamic = "force-dynamic";
 
-  try {
-    const memorySettings = await getMemorySettings();
-    const result = await cleanupSemanticMemoryPoints({
-      retentionDays: memorySettings.retentionDays,
-    });
-    return NextResponse.json({
-      ok: result.ok,
-      deletedCount: result.deletedCount,
-      retentionDays: memorySettings.retentionDays,
-    });
-  } catch (err: unknown) {
-    const message = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
-    return NextResponse.json({ error: { message } }, { status: 500 });
-  }
+const FEATURE = "memory-search";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

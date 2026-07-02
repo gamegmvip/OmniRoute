@@ -1,18 +1,26 @@
-import { NextResponse } from "next/server";
-import { listBatches } from "@/lib/localDb";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import {
+  removedFeatureHeadResponse,
+  removedFeatureOptionsResponse,
+  removedFeatureResponse,
+} from "@/app/api/_removedFeature";
 
-export async function GET(request: Request) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
+export const dynamic = "force-dynamic";
 
-  try {
-    const url = new URL(request.url);
-    const limit = Number.parseInt(url.searchParams.get("limit") || "100", 10);
-    const batches = listBatches(undefined, limit);
-    return NextResponse.json({ batches });
-  } catch (error) {
-    console.log("Error fetching batches:", error);
-    return NextResponse.json({ error: "Failed to fetch batches" }, { status: 500 });
-  }
+const FEATURE = "batches";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

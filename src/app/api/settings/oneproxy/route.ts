@@ -1,25 +1,22 @@
-// Compat redirect: 1 release — endpoints movidos para /api/settings/free-proxies
-// Usa path relativo no header Location — nenhum input do usuário entra na URL destino.
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-function relativeRedirect(location: string): Response {
-  return new Response(null, { status: 308, headers: { Location: location } });
+export const dynamic = "force-dynamic";
+
+const FEATURE = "oneproxy";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function GET(request: Request) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-  return relativeRedirect("/api/settings/free-proxies");
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
 }
 
-export async function POST(request: Request) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-  return relativeRedirect("/api/settings/free-proxies/sync");
-}
-
-export async function DELETE(request: Request) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-  return relativeRedirect("/api/settings/free-proxies");
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

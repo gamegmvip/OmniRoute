@@ -1,75 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import {
-  getCloudflaredTunnelStatus,
-  startCloudflaredTunnel,
-  stopCloudflaredTunnel,
-} from "@/lib/cloudflaredTunnel";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
 export const dynamic = "force-dynamic";
 
-const actionSchema = z.object({
-  action: z.enum(["enable", "disable"]),
-});
+const FEATURE = "tunnels";
 
-function unauthorized() {
-  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function GET(request: NextRequest) {
-  if (!(await isAuthenticated(request))) {
-    return unauthorized();
-  }
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  try {
-    const status = await getCloudflaredTunnelStatus();
-    return NextResponse.json(status);
-  } catch (error) {
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Failed to load cloudflared tunnel status",
-      },
-      { status: 500 }
-    );
-  }
+export function HEAD() {
+  return removedFeatureHeadResponse();
 }
 
-export async function POST(request: NextRequest) {
-  if (!(await isAuthenticated(request))) {
-    return unauthorized();
-  }
-
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  const validation = validateBody(actionSchema, rawBody);
-  if (isValidationFailure(validation)) {
-    return validation.response;
-  }
-
-  const parsed = validation.data;
-
-  try {
-    const status =
-      parsed.action === "enable" ? await startCloudflaredTunnel() : await stopCloudflaredTunnel();
-
-    return NextResponse.json({
-      success: true,
-      action: parsed.action,
-      status,
-    });
-  } catch (error) {
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Failed to update cloudflared tunnel",
-      },
-      { status: 500 }
-    );
-  }
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

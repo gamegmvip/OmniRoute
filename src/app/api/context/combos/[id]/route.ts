@@ -1,79 +1,22 @@
-import { NextResponse } from "next/server";
-import { z } from "zod";
-import {
-  deleteCompressionCombo,
-  getCompressionCombo,
-  setDefaultCompressionCombo,
-  updateCompressionCombo,
-} from "@/lib/db/compressionCombos";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import {
-  cavemanIntensitySchema,
-  stackedPipelineStepSchema,
-} from "@/shared/validation/compressionConfigSchemas";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export const pipelineStepSchema = stackedPipelineStepSchema;
+export const dynamic = "force-dynamic";
 
-export const compressionComboUpdateSchema = z
-  .object({
-    name: z.string().trim().min(1).max(120).optional(),
-    description: z.string().max(1000).optional(),
-    pipeline: z.array(pipelineStepSchema).min(1).optional(),
-    languagePacks: z.array(z.string().trim().min(1)).optional(),
-    outputMode: z.boolean().optional(),
-    outputModeIntensity: cavemanIntensitySchema.optional(),
-    isDefault: z.boolean().optional(),
-  })
-  .strict();
+const FEATURE = "context-compression";
 
-export async function GET(request: Request, { params }) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-  const { id } = await params;
-  const combo = getCompressionCombo(id);
-  if (!combo) return NextResponse.json({ error: "Compression combo not found" }, { status: 404 });
-  return NextResponse.json(combo);
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function PUT(request: Request, { params }) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-  const { id } = await params;
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  const validation = validateBody(compressionComboUpdateSchema, rawBody);
-  if (isValidationFailure(validation)) {
-    return NextResponse.json({ error: validation.error }, { status: 400 });
-  }
-
-  if (validation.data.isDefault === true) {
-    const changed = setDefaultCompressionCombo(id);
-    if (!changed)
-      return NextResponse.json({ error: "Compression combo not found" }, { status: 404 });
-  }
-
-  const combo = updateCompressionCombo(id, validation.data);
-  if (!combo) return NextResponse.json({ error: "Compression combo not found" }, { status: 404 });
-  return NextResponse.json(combo);
+export function HEAD() {
+  return removedFeatureHeadResponse();
 }
 
-export async function DELETE(request: Request, { params }) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-  const { id } = await params;
-  const deleted = deleteCompressionCombo(id);
-  if (!deleted) {
-    return NextResponse.json(
-      { error: "Compression combo not found or cannot delete default combo" },
-      { status: 404 }
-    );
-  }
-  return NextResponse.json({ ok: true });
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

@@ -1,23 +1,26 @@
-import { NextResponse } from "next/server";
-import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
-import { getApiKeys } from "@/lib/localDb";
-import { maskStoredApiKey } from "@/lib/apiKeyExposure";
+import {
+  removedFeatureHeadResponse,
+  removedFeatureOptionsResponse,
+  removedFeatureResponse,
+} from "@/app/api/_removedFeature";
 
-// GET /api/cli-tools/keys - List API keys with raw values for authenticated CLI tools UI only
-export async function GET(request: Request) {
-  const authError = await requireCliToolsAuth(request);
-  if (authError) return authError;
+export const dynamic = "force-dynamic";
 
-  try {
-    const keys = await getApiKeys();
-    const cliToolKeys = keys.map((key) => ({
-      ...key,
-      rawKey: key.key,
-      key: maskStoredApiKey(key.key),
-    }));
-    return NextResponse.json({ keys: cliToolKeys, total: cliToolKeys.length });
-  } catch (error) {
-    console.log("Error fetching CLI tool keys:", error);
-    return NextResponse.json({ error: "Failed to fetch CLI tool keys" }, { status: 500 });
-  }
+const FEATURE = "cli-tools";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

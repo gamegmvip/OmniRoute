@@ -1,34 +1,22 @@
-import { NextResponse } from "next/server";
-import { getFile, getFileContent } from "@/lib/localDb";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
+export const dynamic = "force-dynamic";
 
-  const { id } = await params;
-  const file = getFile(id);
+const FEATURE = "files";
 
-  if (!file) {
-    return NextResponse.json(
-      { error: { message: "File not found", type: "invalid_request_error" } },
-      { status: 404 }
-    );
-  }
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
 
-  const content = getFileContent(id);
-  if (!content) {
-    return NextResponse.json(
-      { error: { message: "File content not found", type: "invalid_request_error" } },
-      { status: 404 }
-    );
-  }
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  const filename = file.filename || id;
-  return new Response(content as unknown as BodyInit, {
-    headers: {
-      "Content-Type": file.mimeType || "application/octet-stream",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-    },
-  });
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

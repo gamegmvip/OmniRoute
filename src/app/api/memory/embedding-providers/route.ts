@@ -1,18 +1,22 @@
-import { NextResponse } from "next/server";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
-import { listEmbeddingProviders } from "@/lib/memory/embedding";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export async function GET(request: Request) {
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const dynamic = "force-dynamic";
 
-  try {
-    const providers = await listEmbeddingProviders();
-    return NextResponse.json({ providers });
-  } catch (err: unknown) {
-    const message = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
-    return NextResponse.json({ error: { message } }, { status: 500 });
-  }
+const FEATURE = "memory";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

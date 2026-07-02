@@ -1,24 +1,22 @@
-/**
- * GET /api/tools/traffic-inspector/requests/[id] — fetch a single intercepted request
- *
- * LOCAL_ONLY enforced by routeGuard.
- */
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
-import { globalTrafficBuffer } from "@/mitm/inspector/buffer";
+export const dynamic = "force-dynamic";
 
-interface Params {
-  params: Promise<{ id: string }>;
+const FEATURE = "traffic-inspector";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function GET(_request: Request, { params }: Params): Promise<Response> {
-  const { id } = await params;
-  const entry = globalTrafficBuffer.get(id);
-  if (!entry) {
-    return new Response(JSON.stringify(buildErrorBody(404, "Request not found")), {
-      status: 404,
-      headers: { "content-type": "application/json" },
-    });
-  }
-  return Response.json(entry);
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

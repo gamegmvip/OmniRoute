@@ -14,15 +14,5 @@ export async function emitRequestGamificationEvent(args: {
   model: string | null | undefined;
   provider: string | null | undefined;
 }): Promise<void> {
-  if (!args.apiKeyId) return;
-  try {
-    const { emitGamificationEvent } = await import("@/lib/gamification/events");
-    emitGamificationEvent({
-      apiKeyId: args.apiKeyId,
-      action: "request",
-      metadata: { model: args.model, provider: args.provider },
-    });
-  } catch (_) {
-    /* gamification optional */
-  }
+  void args;
 }

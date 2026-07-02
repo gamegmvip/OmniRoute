@@ -14,14 +14,7 @@ export function attachCompressionUsageReceiptAfterAnalytics(
   source: "provider" | "estimated" | "stream",
   ctx: { pendingWrite: Promise<void> | null; skillRequestId: string }
 ) {
-  const { pendingWrite, skillRequestId } = ctx;
-  void (async () => {
-    try {
-      if (pendingWrite) await pendingWrite;
-      const { attachCompressionUsageReceipt } = await import("@/lib/db/compressionAnalytics.ts");
-      attachCompressionUsageReceipt(skillRequestId, usage, source);
-    } catch {
-      // Compression analytics are best-effort and must never affect responses.
-    }
-  })();
+  void usage;
+  void source;
+  void ctx;
 }

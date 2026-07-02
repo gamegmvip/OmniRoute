@@ -1,20 +1,22 @@
-import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-const OLLAMA_COMPAT_VERSION = "0.6.4";
+export const dynamic = "force-dynamic";
 
-export async function OPTIONS() {
-  return handleCorsOptions();
+const FEATURE = "vscode-compat";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function GET() {
-  return Response.json(
-    {
-      version: OLLAMA_COMPAT_VERSION,
-    },
-    {
-      headers: {
-        ...CORS_HEADERS,
-      },
-    }
-  );
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

@@ -1,11 +1,22 @@
-import { createErrorResponse } from "@/lib/api/errorResponse";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(): Promise<Response> {
-  return createErrorResponse({
-    status: 410,
-    message: "Headroom proxy lifecycle controls were removed in the slim gateway build.",
-    type: "invalid_request",
-  });
+const FEATURE = "context-headroom";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

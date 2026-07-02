@@ -114,8 +114,6 @@ export async function registerNodejs(): Promise<void> {
     { startSpendBatchWriter },
     { registerDefaultGuardrails },
     { ensurePersistentManagementPasswordHash },
-    { skillExecutor },
-    { registerBuiltinSkills },
   ] = await Promise.all([
     import("@/lib/gracefulShutdown"),
     import("@/lib/apiBridgeServer"),
@@ -128,18 +126,14 @@ export async function registerNodejs(): Promise<void> {
     import("@/lib/spend/batchWriter"),
     import("@/lib/guardrails"),
     import("@/lib/auth/managementPassword"),
-    import("@/lib/skills/executor"),
-    import("@/lib/skills/builtins"),
   ]);
 
   initGracefulShutdown();
   initApiBridgeServer();
   startSpendBatchWriter();
   registerDefaultGuardrails();
-  registerBuiltinSkills(skillExecutor);
   console.log("[STARTUP] Spend batch writer started");
   console.log("[STARTUP] Guardrail registry initialized");
-  console.log("[STARTUP] Builtin skill handlers registered");
   if (!isBackgroundServicesDisabled()) {
     startBackgroundRefresh();
     console.log("[STARTUP] Quota cache background refresh started");
@@ -149,9 +143,6 @@ export async function registerNodejs(): Promise<void> {
     console.log(
       `[STARTUP] Cloud/model sync background bootstrap ${cloudSyncInitialized ? "initialized" : "skipped"}`
     );
-    const { initBatchProcessor } = await import("@omniroute/open-sse/services/batchProcessor");
-    initBatchProcessor();
-    console.log("[STARTUP] Batch processor started");
   }
 
   try {
@@ -251,23 +242,6 @@ export async function registerNodejs(): Promise<void> {
   }
 
   if (!isBackgroundServicesDisabled()) {
-    try {
-      const { bootstrapEmbeddedServices } = await import("@/lib/services/bootstrap");
-      await bootstrapEmbeddedServices();
-      console.log("[STARTUP] Embedded services bootstrap complete");
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn("[STARTUP] Embedded services bootstrap failed (non-fatal):", msg);
-    }
-
-    try {
-      const { initEmbedWsProxy } = await import("@/lib/services/embedWsProxy");
-      initEmbedWsProxy();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn("[STARTUP] Embed WS proxy failed to start (non-fatal):", msg);
-    }
-
     try {
       const { autoRefreshDaemon } = await import("@omniroute/open-sse/services/autoRefreshDaemon");
       autoRefreshDaemon.start();

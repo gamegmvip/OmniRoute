@@ -1,46 +1,22 @@
-/**
- * API: Validate Webhook URL
- * POST — Check if a URL is safe to use as a webhook endpoint (SSRF guard)
- */
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-import { z } from "zod";
-import { NextResponse } from "next/server";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import {
-  parseAndValidateWebhookUrl,
-  OutboundUrlGuardError,
-} from "@/shared/network/outboundUrlGuard";
-import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
+export const dynamic = "force-dynamic";
 
-const validateUrlSchema = z.object({
-  url: z.string().min(1).max(2000),
-});
+const FEATURE = "webhooks";
 
-export async function POST(request: Request) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  const validation = validateBody(validateUrlSchema, rawBody);
-  if (isValidationFailure(validation)) {
-    return NextResponse.json({ error: validation.error }, { status: 400 });
-  }
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
 
-  const { url } = validation.data;
-
-  try {
-    parseAndValidateWebhookUrl(url);
-    return NextResponse.json({ valid: true });
-  } catch (err) {
-    if (err instanceof OutboundUrlGuardError) {
-      return NextResponse.json({ valid: false, reason: "blocked_private" });
-    }
-    return NextResponse.json({ valid: false, reason: "invalid_url" });
-  }
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

@@ -1,23 +1,22 @@
-import { getServiceRow } from "@/lib/db/versionManager";
-import { getOrInitSupervisor } from "../_lib";
-import { createErrorResponse } from "@/lib/api/errorResponse";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-const TOOL = "9router";
+export const dynamic = "force-dynamic";
 
-export async function POST(): Promise<Response> {
-  try {
-    const row = await getServiceRow(TOOL);
+const FEATURE = "embedded-services";
 
-    if (!row || row.status === "not_installed") {
-      return createErrorResponse({ status: 409, message: "9router não está instalado." });
-    }
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
 
-    const sup = await getOrInitSupervisor();
-    const status = await sup.start();
-    return Response.json(status);
-  } catch (err) {
-    const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
-    return createErrorResponse({ status: 503, message: msg });
-  }
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

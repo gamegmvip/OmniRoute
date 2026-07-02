@@ -1,26 +1,22 @@
-import { getSettings } from "@/lib/db/settings";
-import { DEFAULT_HEADROOM_URL, getHeadroomStatus } from "@/lib/headroom/detect";
-import { getManagedPid } from "@/lib/headroom/process";
-import { createErrorResponse } from "@/lib/api/errorResponse";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(): Promise<Response> {
-  try {
-    const settings = await getSettings();
-    const url =
-      typeof settings.headroomUrl === "string" && settings.headroomUrl
-        ? settings.headroomUrl
-        : DEFAULT_HEADROOM_URL;
-    const status = await getHeadroomStatus(url);
-    const managedPid = getManagedPid();
-    return Response.json({ ...status, url, managedPid });
-  } catch (error) {
-    return createErrorResponse({
-      status: 500,
-      message: sanitizeErrorMessage(error),
-      type: "server_error",
-    });
-  }
+const FEATURE = "context-headroom";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

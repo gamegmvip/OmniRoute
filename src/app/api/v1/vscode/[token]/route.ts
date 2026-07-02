@@ -1,20 +1,22 @@
-import { CORS_HEADERS } from "@/shared/utils/cors";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-type VscodeTokenParams = {
-	token: string;
-};
+export const dynamic = "force-dynamic";
 
-export async function OPTIONS() {
-	return new Response(null, { headers: CORS_HEADERS });
+const FEATURE = "vscode-compat";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function GET(
-	request: Request,
-	context?: { params: Promise<VscodeTokenParams> | VscodeTokenParams }
-) {
-	const modelsRoute = await import("@/app/api/v1/vscode/[token]/models/route");
-	const requestUrl = new URL(request.url);
-	requestUrl.pathname = `${requestUrl.pathname.replace(/\/+$/, "")}/models`;
-	const modelsRequest = new Request(requestUrl, request);
-	return modelsRoute.GET(modelsRequest, context);
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

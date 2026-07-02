@@ -1,8 +1,22 @@
-import { POST as basePost, OPTIONS } from "@/app/api/v1/api/chat/route";
-import { withSanitizedPathTokenApiKey } from "@/app/api/v1/vscode/raw/[token]/tokenizedRequest";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export { OPTIONS };
+export const dynamic = "force-dynamic";
 
-export async function POST(request: Request) {
-  return basePost(await withSanitizedPathTokenApiKey(request));
+const FEATURE = "vscode-compat";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

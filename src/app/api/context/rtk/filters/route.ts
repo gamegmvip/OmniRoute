@@ -1,15 +1,22 @@
-import { NextResponse } from "next/server";
-import {
-  getRtkFilterCatalog,
-  getRtkFilterLoadDiagnostics,
-} from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export async function GET(request: Request) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-  return NextResponse.json({
-    filters: getRtkFilterCatalog(),
-    diagnostics: getRtkFilterLoadDiagnostics(),
-  });
+export const dynamic = "force-dynamic";
+
+const FEATURE = "context-compression";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

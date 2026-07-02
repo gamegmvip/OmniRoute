@@ -15,20 +15,5 @@ export async function runPluginOnResponseHook(args: {
   provider: string | null | undefined;
   apiKeyInfo: unknown;
 }): Promise<void> {
-  try {
-    const { runOnResponse } = await import("@/lib/plugins/hooks");
-    runOnResponse(
-      {
-        requestId: args.requestId,
-        body: args.body,
-        model: args.model,
-        provider: args.provider,
-        apiKeyInfo: args.apiKeyInfo,
-        metadata: {},
-      },
-      { status: 200 }
-    ).catch(() => {});
-  } catch (_) {
-    /* plugin onResponse optional */
-  }
+  void args;
 }

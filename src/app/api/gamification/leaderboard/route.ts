@@ -1,34 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
-import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import {
-  getTopN,
-  getRank,
-  getNeighbors,
-  type LeaderboardScope,
-} from "@/lib/gamification/leaderboard";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export async function OPTIONS() {
-  return handleCorsOptions();
+export const dynamic = "force-dynamic";
+
+const FEATURE = "gamification";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function GET(request: NextRequest) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  const url = new URL(request.url);
-  const scope = (url.searchParams.get("scope") || "global") as LeaderboardScope;
-  const limit = Number(url.searchParams.get("limit") || 50);
-  const apiKeyId = url.searchParams.get("apiKeyId");
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
 
-  const entries = await getTopN(scope, Math.min(limit, 200));
-  let myRank: number | null = null;
-  let neighbors = null;
-
-  if (apiKeyId) {
-    myRank = await getRank(apiKeyId, scope);
-    neighbors = await getNeighbors(apiKeyId, scope);
-  }
-
-  return NextResponse.json({ entries, myRank, neighbors }, { headers: CORS_HEADERS });
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

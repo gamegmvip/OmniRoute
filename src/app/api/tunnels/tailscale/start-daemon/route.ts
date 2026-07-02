@@ -1,28 +1,22 @@
-import { NextResponse } from "next/server";
-import { getTailscaleTunnelStatus, startTailscaleDaemon } from "@/lib/tailscaleTunnel";
-import { parseOptionalJsonBody, requireTailscaleAuth, tailscaleSudoSchema } from "../routeUtils";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: Request) {
-  const authError = await requireTailscaleAuth(request);
-  if (authError) return authError;
+const FEATURE = "tunnels";
 
-  const parsed = await parseOptionalJsonBody(request, tailscaleSudoSchema);
-  if ("response" in parsed) return parsed.response;
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
 
-  try {
-    await startTailscaleDaemon(parsed.data);
-    return NextResponse.json({
-      success: true,
-      status: await getTailscaleTunnelStatus(),
-    });
-  } catch (error) {
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Failed to start the Tailscale daemon",
-      },
-      { status: 500 }
-    );
-  }
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

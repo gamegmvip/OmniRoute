@@ -1,38 +1,22 @@
-/**
- * GET /api/context/analytics/engine?engineId=&days=
- *
- * Returns per-engine compression analytics aggregated over the requested
- * time window (default: last 7 days).
- *
- * Query params:
- *   engineId  (required) — e.g. "headroom", "caveman", "rtk"
- *   days      (optional, default 7) — lookback window in days
- */
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-import { NextResponse } from "next/server";
-import { getPerEngineAnalytics } from "@/lib/db/compressionAnalytics";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
-  const authError = await requireManagementAuth(req);
-  if (authError) return authError;
+const FEATURE = "context-compression";
 
-  try {
-    const url = new URL(req.url);
-    const engineId = url.searchParams.get("engineId");
-    if (!engineId) {
-      return NextResponse.json({ error: "engineId query parameter is required" }, { status: 400 });
-    }
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
 
-    const daysParam = url.searchParams.get("days");
-    const days = daysParam ? Math.max(1, Math.floor(Number(daysParam))) || 7 : 7;
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-    const result = getPerEngineAnalytics(engineId, days);
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
 
-    return NextResponse.json(result);
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error("[/api/context/analytics/engine]", msg);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

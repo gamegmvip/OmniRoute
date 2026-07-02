@@ -1,19 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
-import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import { getAnomalies } from "@/lib/gamification/antiCheat";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export async function OPTIONS() {
-  return handleCorsOptions();
+export const dynamic = "force-dynamic";
+
+const FEATURE = "gamification";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-/**
- * GET /api/gamification/anomalies — Admin anomaly list
- */
-export async function GET(request: NextRequest) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  const anomalies = await getAnomalies();
-  return NextResponse.json({ anomalies }, { headers: CORS_HEADERS });
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

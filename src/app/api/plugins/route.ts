@@ -1,17 +1,22 @@
-import { createSlimRemovedHandler } from "@/lib/api/slimRemoved";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
 export const dynamic = "force-dynamic";
 
-const removed = createSlimRemovedHandler("Plugins API");
+const FEATURE = "plugins";
 
-export async function OPTIONS(): Promise<Response> {
-  return removed();
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function GET(request: Request): Promise<Response> {
-  return removed(request);
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
 }
 
-export async function POST(request: Request): Promise<Response> {
-  return removed(request);
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

@@ -1,50 +1,22 @@
-import { NextResponse } from "next/server";
-import { z } from "zod";
-import { createCompressionCombo, listCompressionCombos } from "@/lib/db/compressionCombos";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import {
-  cavemanIntensitySchema,
-  stackedPipelineStepSchema,
-} from "@/shared/validation/compressionConfigSchemas";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export const pipelineStepSchema = stackedPipelineStepSchema;
+export const dynamic = "force-dynamic";
 
-export const compressionComboCreateSchema = z
-  .object({
-    id: z.string().trim().min(1).optional(),
-    name: z.string().trim().min(1).max(120),
-    description: z.string().max(1000).optional(),
-    pipeline: z.array(pipelineStepSchema).min(1).optional(),
-    languagePacks: z.array(z.string().trim().min(1)).optional(),
-    outputMode: z.boolean().optional(),
-    outputModeIntensity: cavemanIntensitySchema.optional(),
-    isDefault: z.boolean().optional(),
-  })
-  .strict();
+const FEATURE = "context-compression";
 
-export async function GET(request: Request) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-  return NextResponse.json({ combos: listCompressionCombos() });
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function POST(request: Request) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
 
-  const validation = validateBody(compressionComboCreateSchema, rawBody);
-  if (isValidationFailure(validation)) {
-    return NextResponse.json({ error: validation.error }, { status: 400 });
-  }
-
-  const combo = createCompressionCombo(validation.data);
-  return NextResponse.json(combo, { status: 201 });
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

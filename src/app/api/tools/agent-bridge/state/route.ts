@@ -1,18 +1,22 @@
-/**
- * GET /api/tools/agent-bridge/state
- * Returns global MITM server status + per-agent detection/status.
- * LOCAL_ONLY: registered in routeGuard.ts
- */
-import { getMitmStatus, getAllAgentsStatus } from "@/mitm/manager";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
-import { createErrorResponse } from "@/lib/api/errorResponse";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export async function GET(): Promise<Response> {
-  try {
-    const [server, agents] = await Promise.all([getMitmStatus(), getAllAgentsStatus()]);
-    return Response.json({ server, agents });
-  } catch (err) {
-    const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
-    return createErrorResponse({ status: 500, message: msg });
-  }
+export const dynamic = "force-dynamic";
+
+const FEATURE = "agent-bridge";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

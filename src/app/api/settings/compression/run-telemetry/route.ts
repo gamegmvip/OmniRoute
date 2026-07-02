@@ -1,28 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
-import { getCompressionRunTelemetrySummary } from "@/lib/db/compressionRunTelemetry";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+const FEATURE = "compression";
 
-  try {
-    const summary = getCompressionRunTelemetrySummary();
-    return NextResponse.json(summary);
-  } catch {
-    return NextResponse.json(
-      {
-        totalRuns: 0,
-        totalTokensSaved: 0,
-        runsWithStyles: 0,
-        bypassCount: 0,
-        totalOutputTokens: 0,
-        appliedStyleCounts: {},
-      },
-      { status: 200 }
-    );
-  }
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

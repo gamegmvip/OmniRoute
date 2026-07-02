@@ -1,58 +1,22 @@
-import { NextResponse } from "next/server";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
-import { RetrievePreviewSchema } from "@/shared/schemas/memory";
-import { retrievePreview } from "@/lib/memory/retrieval";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export async function POST(request: Request) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
+export const dynamic = "force-dynamic";
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: { message: "Invalid JSON body", details: [] } },
-      { status: 400 },
-    );
-  }
+const FEATURE = "memory";
 
-  const validation = validateBody(RetrievePreviewSchema, rawBody);
-  if (isValidationFailure(validation)) {
-    return NextResponse.json(validation.error, { status: 400 });
-  }
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
 
-  const { query, strategy, maxTokens, apiKeyId, limit } = validation.data;
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  try {
-    const bundle = await retrievePreview(apiKeyId ?? null, query, {
-      strategy,
-      maxTokens,
-      limit,
-    });
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
 
-    const memories = bundle.items.map((item) => ({
-      id: item.memory.id,
-      type: item.memory.type,
-      key: item.memory.key ?? "",
-      content: item.memory.content,
-      score: item.score,
-      tokens: item.tokens,
-      tier: item.tier,
-      vecScore: item.vecScore,
-      ftsScore: item.ftsScore,
-    }));
-
-    return NextResponse.json({
-      memories,
-      resolution: bundle.resolution,
-      totalTokensUsed: bundle.totalTokens,
-      budgetMaxTokens: bundle.budgetMaxTokens,
-    });
-  } catch (err: unknown) {
-    const message = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
-    return NextResponse.json({ error: { message } }, { status: 500 });
-  }
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

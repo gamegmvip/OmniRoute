@@ -1,19 +1,22 @@
-import { getSupervisor } from "@/lib/services/registry";
-import { createErrorResponse } from "@/lib/api/errorResponse";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-const TOOL = "9router";
+export const dynamic = "force-dynamic";
 
-export async function POST(): Promise<Response> {
-  try {
-    const sup = getSupervisor(TOOL);
-    if (!sup) {
-      return Response.json({ tool: TOOL, state: "stopped" });
-    }
-    const status = await sup.stop();
-    return Response.json(status);
-  } catch (err) {
-    const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
-    return createErrorResponse({ status: 500, message: msg });
-  }
+const FEATURE = "embedded-services";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
+}
+
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
+
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

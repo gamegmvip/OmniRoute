@@ -1,28 +1,22 @@
-import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import { deleteCompletedBatches } from "@/lib/localDb";
-import { NextResponse } from "next/server";
-import { getApiKeyRequestScope } from "@/app/api/v1/_helpers/apiKeyScope";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export async function OPTIONS() {
-  return handleCorsOptions();
+export const dynamic = "force-dynamic";
+
+const FEATURE = "batches";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function DELETE(request: Request) {
-  const scope = await getApiKeyRequestScope(request);
-  if (scope.rejection) return scope.rejection;
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  // Allow session-authenticated (dashboard) requests; for API-key requests, require a key
-  if (!scope.isSessionAuth && !scope.apiKeyId) {
-    return NextResponse.json(
-      { error: { message: "Authentication required", type: "invalid_request_error" } },
-      { status: 401, headers: CORS_HEADERS }
-    );
-  }
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
 
-  const result = deleteCompletedBatches();
-
-  return NextResponse.json(
-    { deleted: true, deletedBatches: result.deletedBatches, deletedFiles: result.deletedFiles },
-    { headers: CORS_HEADERS }
-  );
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

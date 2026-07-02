@@ -1,48 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
-import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import { redeemInvite } from "@/lib/gamification/invites";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { z } from "zod";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-export async function OPTIONS() {
-  return handleCorsOptions();
+export const dynamic = "force-dynamic";
+
+const FEATURE = "gamification";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function POST(request: NextRequest) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON body" },
-      { status: 400, headers: CORS_HEADERS }
-    );
-  }
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
 
-  const schema = z.object({
-    code: z.string().min(1),
-    apiKeyId: z.string().min(1),
-  });
-
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid request", details: parsed.error.issues },
-      { status: 400, headers: CORS_HEADERS }
-    );
-  }
-
-  const result = await redeemInvite(parsed.data.code, parsed.data.apiKeyId);
-
-  if (!result.success) {
-    return NextResponse.json({ error: result.error }, { status: 400, headers: CORS_HEADERS });
-  }
-
-  return NextResponse.json(
-    { success: true, serverUrl: result.serverUrl },
-    { headers: CORS_HEADERS }
-  );
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }

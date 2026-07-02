@@ -14,14 +14,8 @@ import { assembleStreamingResponseHeaders } from "./chatCore/streamingResponseHe
 import { storeStreamingSemanticCacheResponse } from "./chatCore/streamingSemanticCacheStore.ts";
 import { assembleStreamingPipeline } from "./chatCore/streamingPipeline.ts";
 import { sanitizeChatRequestBody } from "./chatCore/sanitization.ts";
-import {
-  getHeaderValueCaseInsensitive,
-  isNoMemoryRequested,
-  resolveCompressionHeader,
-  isStripReasoningRequested,
-} from "./chatCore/headers.ts";
+import { getHeaderValueCaseInsensitive, isStripReasoningRequested } from "./chatCore/headers.ts";
 import { markCodexScopeRateLimited } from "./chatCore/codexFailover.ts";
-import { getCombosCached } from "./chatCore/comboContextCache.ts";
 export { clearCombosCache, clearUpstreamProxyConfigCache } from "./chatCore/comboContextCache.ts";
 import {
   resolveAccountSemaphoreKey,
@@ -38,10 +32,7 @@ import {
   materializeDeduplicatedExecutionResult,
   stripStaleForwardingHeaders,
 } from "./chatCore/responseHeaders.ts";
-import {
-  forwardDashboardEventToLiveWs,
-  maybeSyncClaudeExtraUsageState,
-} from "./chatCore/telemetryHelpers.ts";
+import { maybeSyncClaudeExtraUsageState } from "./chatCore/telemetryHelpers.ts";
 // Re-export the previously inline-defined helpers so existing importers of these
 // symbols from chatCore.ts (tests, sibling modules) keep resolving after the split.
 export {
@@ -51,11 +42,6 @@ export {
   buildStreamingResponseHeaders,
   stripStaleForwardingHeaders,
 };
-import {
-  extractMemoryTextFromResponse,
-  extractMemoryTextFromRequestBody,
-  resolveMemoryOwnerId,
-} from "./chatCore/memoryExtraction.ts";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { checkHeapPressureGuard } from "../utils/heapPressure.ts";
 import { normalizeHeaders } from "../utils/headers.ts";
@@ -136,7 +122,6 @@ import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/pr
 import { wasRefreshTokenRotated } from "@omniroute/open-sse/services/refreshSerializer.ts";
 import { connectionHasExtraKeys } from "../services/apiKeyRotator.ts";
 import { recordKeyHealthStatus as recordKeyHealthStatusFor } from "./chatCore/keyHealth.ts";
-import { getSkillsModelIdForFormat } from "./chatCore/skillsFormat.ts";
 import { readNonStreamingResponseBody } from "./chatCore/nonStreamingResponseBody.ts";
 import {
   isSemaphoreCapacityError,
@@ -165,8 +150,6 @@ import {
 } from "@/lib/logEnv";
 import { logAuditEvent } from "@/lib/compliance";
 import { emit } from "@/lib/events/eventBus";
-import { adaptBodyForCompression } from "../services/compression/bodyAdapter.ts";
-import { ensureEngineBreakdown } from "../services/compression/engineBreakdown.ts";
 import { handleBypassRequest } from "../utils/bypassHandler.ts";
 import { saveRequestUsage, trackPendingRequest, appendRequestLog } from "@/lib/usageDb";
 import { finalizePendingScope, updatePendingScope } from "@/lib/usage/pendingRequestScope";
@@ -177,21 +160,8 @@ import {
   restoreClaudePassthroughToolNames,
   mergeResponseToolNameMap,
 } from "./chatCore/passthroughToolNames.ts";
-import { resolveCompressionSettings } from "./chatCore/compressionSettings.ts";
-import {
-  isBuiltinStackedPipeline,
-  isStackedCompressionCombo,
-  type RuntimeCompressionCombo,
-} from "./chatCore/compressionComboPredicates.ts";
-import { emitOutputStyleTelemetry } from "./chatCore/outputStyleTelemetry.ts";
-import {
-  writeCompressionAnalytics,
-  writeCompressionSkip,
-} from "./chatCore/compressionAnalyticsWrite.ts";
 import { runPluginOnRequestHook } from "./chatCore/pluginOnRequest.ts";
 import { recordContextEditingTelemetryHook } from "./chatCore/contextEditingTelemetry.ts";
-import { recordCompressionCacheStats } from "./chatCore/compressionCacheStats.ts";
-import { writeCavemanOutputAnalytics } from "./chatCore/cavemanOutputAnalytics.ts";
 import { scheduleQuotaShareConsumption } from "./chatCore/quotaShareConsumption.ts";
 import { emitRequestGamificationEvent } from "./chatCore/gamificationEvent.ts";
 import { runPluginOnResponseHook } from "./chatCore/pluginOnResponse.ts";
@@ -270,23 +240,13 @@ import {
   getModelFamily,
 } from "../services/modelFamilyFallback.ts";
 import { computeRequestHash, deduplicate, shouldDeduplicate } from "../services/requestDedup.ts";
-import {
-  compressContext,
-  estimateTokens,
-  getTokenLimit,
-  resolveComboContextLimit,
-} from "../services/contextManager.ts";
 import { resolveBackgroundTaskRedirect } from "./chatCore/backgroundRedirect.ts";
-import type { CompressionConfig, CompressionPipelineStep } from "../services/compression/types.ts";
-import { prepareWebSearchFallbackBody } from "../services/webSearchFallback.ts";
 import {
   resolveExplicitStreamAlias,
   resolveStreamFlag,
   stripMarkdownCodeFence,
 } from "../utils/aiSdkCompat.ts";
 import { generateRequestId } from "@/shared/utils/requestId";
-import { extractFacts } from "@/lib/memory/extraction";
-import { handleToolCallExecution } from "@/lib/skills/interception";
 import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
 import {
@@ -668,20 +628,6 @@ export async function handleChatCore({
   // Initialize rate limit settings from persisted DB (once, lazy)
   await initializeRateLimits();
 
-  const { body: bodyWithWebSearchFallback, fallback: webSearchFallbackPlan } =
-    prepareWebSearchFallbackBody(body as Record<string, unknown>, {
-      provider,
-      sourceFormat,
-      targetFormat,
-      nativeCodexPassthrough,
-    });
-  if (webSearchFallbackPlan.enabled) {
-    body = bodyWithWebSearchFallback as typeof body;
-    log?.info?.(
-      "TOOLS",
-      `Converted ${webSearchFallbackPlan.convertedToolCount} web_search tool(s) to OmniRoute fallback for ${provider}`
-    );
-  }
   const noLogEnabled = apiKeyInfo?.noLog === true;
   // Consolidate settings reads — fetch once, reuse throughout the request
   const settings = cachedSettings ?? (await getCachedSettings());
@@ -879,9 +825,7 @@ export async function handleChatCore({
   // Per-request opt-out: clients that manage their own context send
   // `x-omniroute-no-memory: true` to skip memory+skills injection (a null owner
   // disables both branches in injectMemoryAndSkills). See PRD-2026-06-19-no-memory-header.
-  const memoryOwnerId = isNoMemoryRequested(clientRawRequest?.headers ?? null)
-    ? null
-    : resolveMemoryOwnerId(apiKeyInfo as Record<string, unknown> | null);
+  const memoryOwnerId = null;
   const injectionResult = await injectMemoryAndSkills({
     body,
     memoryOwnerId,
@@ -893,626 +837,16 @@ export async function handleChatCore({
     log,
   });
   body = injectionResult.body;
-  const memorySettings = injectionResult.memorySettings;
 
-  // Translate request (pass reqLogger for intermediate logging)
-  // ── Proactive Context Compression (Phase 4) ──
-  // Check if context exceeds 70% of limit and compress proactively before sending to provider.
-  // This prevents "prompt too long" errors for large-but-not-full contexts.
-  const compressionBody = body
-    ? adaptBodyForCompression(body as Record<string, unknown>).body
-    : null;
-  const allMessages = compressionBody?.messages || body?.contents || body?.request?.contents || [];
-  let cavemanOutputModeApplied = false;
-  let cavemanOutputModeIntensity: string | null = null;
-  let preCompressionBody: typeof body | null = null;
-  let compressionResponseMeta: string | null = null;
-  // Delegated Context Editing (Claude only): captured at the canonical compression
-  // settings read below, then threaded to executor.execute() further down. Lives at
-  // function scope because the read happens inside the per-message compression block.
-  let contextEditingEnabled = false;
-  if (body && Array.isArray(allMessages) && allMessages.length > 0) {
-    let estimatedTokens = estimateTokens(allMessages);
-    const compressionSettingsResult = await resolveCompressionSettings(log);
-    const compressionSettings: CompressionConfig | null = compressionSettingsResult.settings;
-    const promptCompressionEnabled = compressionSettingsResult.enabled;
-    contextEditingEnabled = compressionSettingsResult.contextEditingEnabled;
-
-    // --- Modular Compression Pipeline (Phase 1 Lite + Phase 2 Standard/Caveman + Phase 3 Aggressive) ---
-    // Runs BEFORE the existing reactive compressContext() to proactively reduce tokens.
-    try {
-      const {
-        selectCompressionStrategy,
-        selectCompressionPlan,
-        enginesMapDerivesStackedPipeline,
-        activeComboResolves,
-        applyCompressionAsync,
-        resolveCacheAwareConfig,
-        formatCompressionMeta,
-        buildNamedComboLookup,
-        formatCompressionAnnotation,
-      } = await import("../services/compression/strategySelector.ts");
-      const { trackCompressionStats } = await import("../services/compression/stats.ts");
-      let config: CompressionConfig = compressionSettings ?? {
-        enabled: false,
-        defaultMode: "off",
-        autoTriggerTokens: 0,
-        cacheMinutes: 5,
-        preserveSystemPrompt: true,
-        comboOverrides: {},
-      };
-      if (!promptCompressionEnabled || !compressionSettings) {
-        log?.debug?.("COMPRESSION", "Prompt compression disabled or unavailable");
-      }
-      let compressionComboKey = comboName ?? null;
-      let compressionComboApplied = false;
-      const applyCompressionComboConfig = (
-        compressionCombo: RuntimeCompressionCombo | null,
-        routingOverrideIds: string[] = []
-      ): boolean => {
-        if (!compressionCombo || compressionCombo.pipeline.length === 0) return false;
-        const comboLanguagePacks = [
-          ...new Set(
-            compressionCombo.languagePacks
-              .map((pack) => pack.trim())
-              .filter((pack) => pack.length > 0)
-          ),
-        ];
-        const comboOutputIntensity = (
-          ["lite", "full", "ultra"].includes(compressionCombo.outputModeIntensity)
-            ? compressionCombo.outputModeIntensity
-            : (config.cavemanOutputMode?.intensity ?? "full")
-        ) as "lite" | "full" | "ultra";
-        const comboDefaultLanguage =
-          comboLanguagePacks.find((pack) => pack === config.languageConfig?.defaultLanguage) ??
-          comboLanguagePacks[0] ??
-          config.languageConfig?.defaultLanguage ??
-          "en";
-        const comboOverrides = { ...(config.comboOverrides ?? {}) };
-        for (const id of routingOverrideIds) {
-          if (id) comboOverrides[id] = "stacked";
-        }
-        config = {
-          ...config,
-          compressionComboId: compressionCombo.id,
-          stackedPipeline: compressionCombo.pipeline,
-          languageConfig: {
-            ...(config.languageConfig ?? {
-              enabled: false,
-              defaultLanguage: "en",
-              autoDetect: true,
-              enabledPacks: ["en"],
-            }),
-            enabled: true,
-            defaultLanguage: comboDefaultLanguage,
-            enabledPacks:
-              comboLanguagePacks.length > 0
-                ? comboLanguagePacks
-                : (config.languageConfig?.enabledPacks ?? ["en"]),
-          },
-          cavemanOutputMode: {
-            ...(config.cavemanOutputMode ?? {
-              enabled: false,
-              intensity: "full",
-              autoClarity: true,
-            }),
-            enabled: compressionCombo.outputMode,
-            intensity: comboOutputIntensity,
-          },
-          comboOverrides,
-        };
-        compressionComboApplied = true;
-        return true;
-      };
-      if (isCombo && comboName) {
-        try {
-          const { getComboByName } = await import("../../src/lib/localDb");
-          let comboConfig = await getComboByName(comboName);
-          if (!comboConfig && comboName.startsWith("combo/")) {
-            comboConfig = await getComboByName(comboName.substring(6));
-          }
-          const comboRuntimeConfig =
-            comboConfig?.config && typeof comboConfig.config === "object"
-              ? (comboConfig.config as Record<string, unknown>)
-              : {};
-          const comboMode =
-            typeof comboRuntimeConfig.compressionMode === "string"
-              ? comboRuntimeConfig.compressionMode
-              : typeof comboConfig?.compressionOverride === "string"
-                ? comboConfig.compressionOverride
-                : null;
-          if (
-            comboMode === "off" ||
-            comboMode === "lite" ||
-            comboMode === "standard" ||
-            comboMode === "aggressive" ||
-            comboMode === "ultra" ||
-            comboMode === "rtk" ||
-            comboMode === "stacked"
-          ) {
-            config = {
-              ...config,
-              comboOverrides: {
-                ...(config.comboOverrides ?? {}),
-                ...(comboName ? { [comboName]: comboMode } : {}),
-                ...(comboConfig?.id ? { [String(comboConfig.id)]: comboMode } : {}),
-              },
-            };
-            compressionComboKey = comboName;
-          }
-          const routingComboIds = [
-            comboConfig?.id,
-            comboName,
-            comboName.startsWith("combo/") ? comboName.substring(6) : null,
-          ].filter((id): id is string => typeof id === "string" && id.length > 0);
-          if (routingComboIds.length > 0) {
-            const { getCompressionComboForRoutingCombo } =
-              await import("../../src/lib/db/compressionCombos.ts");
-            const assignedCompressionCombo =
-              routingComboIds
-                .map((id) => getCompressionComboForRoutingCombo(id))
-                .find((combo) => combo !== null) ?? null;
-            if (
-              applyCompressionComboConfig(
-                assignedCompressionCombo as RuntimeCompressionCombo | null,
-                routingComboIds
-              )
-            ) {
-              compressionComboKey = comboName;
-            }
-          }
-        } catch (err) {
-          log?.debug?.(
-            "COMPRESSION",
-            "Combo compression override lookup skipped: " +
-              (err instanceof Error ? err.message : String(err))
-          );
-        }
-      }
-      let namedCombos: Record<string, CompressionPipelineStep[]> = {};
-      try {
-        const { listCompressionCombos } = await import("../../src/lib/db/compressionCombos.ts");
-        namedCombos = buildNamedComboLookup(listCompressionCombos());
-      } catch (err) {
-        log?.debug?.(
-          "COMPRESSION",
-          "Named combos load skipped: " + (err instanceof Error ? err.message : String(err))
-        );
-      }
-      // Phase 3: per-request override. Unknown values fall through in the resolver (never error).
-      const compressionHeader = resolveCompressionHeader(clientRawRequest?.headers ?? null);
-      if (compressionHeader) {
-        log?.debug?.("COMPRESSION", `x-omniroute-compression header: ${compressionHeader}`);
-      }
-      const modeBeforeOutputTransform = selectCompressionStrategy(
-        config,
-        compressionComboKey,
-        estimatedTokens,
-        body as Record<string, unknown>,
-        { provider, targetFormat, model: effectiveModel },
-        namedCombos,
-        compressionHeader
-      );
-      if (
-        modeBeforeOutputTransform === "stacked" &&
-        !compressionComboApplied &&
-        !config.compressionComboId &&
-        isBuiltinStackedPipeline(config.stackedPipeline) &&
-        // Don't let the legacy default combo override a panel-configured engines map: when the
-        // operator's explicit engines derive their own stacked pipeline, that pipeline (applied
-        // below from compressionPlan.stackedPipeline) is authoritative. Legacy/backfilled
-        // installs (enginesExplicit false) still fall through to the seeded default combo.
-        !enginesMapDerivesStackedPipeline(config) &&
-        // Never let the legacy seeded default combo shadow the operator's active profile.
-        !activeComboResolves(config, namedCombos)
-      ) {
-        try {
-          const { getDefaultCompressionCombo } =
-            await import("../../src/lib/db/compressionCombos.ts");
-          const defaultCompressionCombo = getDefaultCompressionCombo();
-          if (
-            isStackedCompressionCombo(defaultCompressionCombo as RuntimeCompressionCombo | null) &&
-            applyCompressionComboConfig(defaultCompressionCombo as RuntimeCompressionCombo | null)
-          ) {
-            log?.debug?.(
-              "COMPRESSION",
-              `Default compression combo applied: ${defaultCompressionCombo?.id}`
-            );
-          }
-        } catch (err) {
-          log?.debug?.(
-            "COMPRESSION",
-            "Default compression combo lookup skipped: " +
-              (err instanceof Error ? err.message : String(err))
-          );
-        }
-      }
-      // Phase 4A: unified output styles (supersedes cavemanOutputMode via the back-compat shim).
-      let outputStyleResult:
-        | import("../services/compression/outputStyles/apply.ts").OutputStylesResult
-        | null = null;
-      if (config.enabled) {
-        try {
-          const { resolveOutputStyleSelection } =
-            await import("../services/compression/outputStyles/backCompat.ts");
-          const selection = resolveOutputStyleSelection(config);
-          if (selection.length > 0) {
-            const { applyOutputStyles } =
-              await import("../services/compression/outputStyles/apply.ts");
-            const outputStyleLanguage =
-              config.languageConfig?.enabled === true
-                ? config.languageConfig.defaultLanguage
-                : "en";
-            outputStyleResult = applyOutputStyles(
-              body as Parameters<typeof applyOutputStyles>[0],
-              selection,
-              outputStyleLanguage
-            );
-            if (outputStyleResult.applied) {
-              body = outputStyleResult.body as typeof body;
-              cavemanOutputModeApplied = true;
-              cavemanOutputModeIntensity =
-                outputStyleResult.appliedStyles?.map((s) => `${s.id}:${s.level}`).join(",") ?? null;
-              estimatedTokens = estimateTokens(body?.messages ?? body?.input ?? []);
-              log?.debug?.("COMPRESSION", "Output styles applied");
-            } else if (
-              outputStyleResult.skippedReason &&
-              outputStyleResult.skippedReason !== "no_styles"
-            ) {
-              log?.debug?.(
-                "COMPRESSION",
-                `Output styles skipped: ${outputStyleResult.skippedReason}`
-              );
-            }
-          }
-        } catch (err) {
-          log?.debug?.(
-            "COMPRESSION",
-            "Output styles skipped: " + (err instanceof Error ? err.message : String(err))
-          );
-        }
-      }
-      const compressionInputBody = body as Record<string, unknown>;
-      // Adaptive context-budget (Sub-project C): model context window + request max_tokens drive
-      // the budget target. getTokenLimit is already imported; provider/effectiveModel resolved above.
-      const adaptiveModelContextLimit =
-        provider && effectiveModel ? getTokenLimit(provider, effectiveModel) : null;
-      const requestMaxTokens =
-        typeof (compressionInputBody as Record<string, unknown>)?.max_tokens === "number"
-          ? ((compressionInputBody as Record<string, unknown>).max_tokens as number)
-          : null;
-      let adaptiveTelemetry:
-        | import("../services/compression/adaptiveCompression/types.ts").AdaptiveTelemetry
-        | null = null;
-      const compressionPlan = selectCompressionPlan(
-        config,
-        compressionComboKey,
-        estimatedTokens,
-        compressionInputBody,
-        { provider, targetFormat, model: effectiveModel },
-        namedCombos,
-        compressionHeader,
-        {
-          modelContextLimit: adaptiveModelContextLimit,
-          requestMaxTokens: requestMaxTokens,
-          onAdaptive: (t) => {
-            adaptiveTelemetry = t;
-          },
-        }
-      );
-      const mode = compressionPlan.mode as CompressionConfig["defaultMode"];
-      if (adaptiveTelemetry && adaptiveTelemetry.fit === false) {
-        log?.warn?.(
-          "COMPRESSION",
-          `adaptive budget-exceeded: target=${adaptiveTelemetry.target} headroomAfter=${adaptiveTelemetry.headroomAfter} stages=${adaptiveTelemetry.stagesApplied.join(",")} (best-effort plan sent, content preserved)`
-        );
-      }
-      compressionResponseMeta = formatCompressionMeta(compressionPlan);
-      // When the per-engine toggle map derives a stacked pipeline (and no named/routing
-      // combo already set config.stackedPipeline), feed that derived pipeline through so
-      // applyCompressionAsync (which reads config.stackedPipeline for stacked mode) runs the
-      // engines the operator actually toggled on instead of the built-in rtk+caveman default.
-      if (
-        mode === "stacked" &&
-        compressionPlan.stackedPipeline.length > 0 &&
-        !compressionComboApplied &&
-        !config.compressionComboId
-      ) {
-        config = {
-          ...config,
-          stackedPipeline: compressionPlan.stackedPipeline as CompressionConfig["stackedPipeline"],
-        };
-      }
-      let compressionAnalyticsRecorded = false;
-      if (mode !== "off") {
-        // #3890: in a caching context, never compress the system prompt (cacheable prefix)
-        // even if the operator disabled preserveSystemPrompt — honors the cache-aware flag
-        // that selectCompressionStrategy can only partially apply via the mode string.
-        const cacheCtx = { provider, targetFormat, model: effectiveModel };
-        const compressionConfig = resolveCacheAwareConfig(config, compressionInputBody, cacheCtx);
-        const result = await applyCompressionAsync(compressionInputBody, mode, {
-          model: effectiveModel,
-          config: compressionConfig,
-          cachingContext: cacheCtx,
-          principalId: apiKeyInfo?.id ? String(apiKeyInfo.id) : undefined,
-          // F3.3: stream per-engine progress live (best-effort) before compression.completed.
-          onEngineStep: (s) => {
-            try {
-              const stepPayload = {
-                requestId: traceId,
-                comboId: null,
-                mode,
-                stepIndex: s.stepIndex,
-                totalSteps: s.totalSteps,
-                engine: s.engine,
-                state: s.state,
-                originalTokens: s.originalTokens,
-                compressedTokens: s.compressedTokens,
-                savingsPercent: s.savingsPercent,
-                ...(s.durationMs !== undefined ? { durationMs: s.durationMs } : {}),
-                timestamp: Date.now(),
-              };
-              emit("compression.step", stepPayload);
-              void forwardDashboardEventToLiveWs("compression.step", stepPayload);
-            } catch (_stepErr) {
-              // best-effort live event — never fail the request
-            }
-          },
-        });
-        if (result.stats) {
-          const annotation = formatCompressionAnnotation(result.stats);
-          if (annotation) {
-            compressionResponseMeta = `${compressionResponseMeta}; ${annotation}`;
-          }
-          if (result.compressed) {
-            body = result.body as typeof body;
-            estimatedTokens = result.stats.compressedTokens;
-            tokensCompressed = Math.max(
-              0,
-              result.stats.originalTokens - result.stats.compressedTokens
-            );
-          }
-
-          // Fire-and-forget: emit live compression event for dashboard (U5).
-          // Guard: only emit when compression actually ran and produced stats.
-          if (result.compressed && result.stats) {
-            try {
-              const compressionCompletedPayload = {
-                requestId: traceId,
-                comboId: result.stats.compressionComboId ?? null,
-                mode,
-                originalTokens: result.stats.originalTokens,
-                compressedTokens: result.stats.compressedTokens,
-                savingsPercent: result.stats.savingsPercent,
-                // Single-engine modes leave engineBreakdown empty; synthesize a 1-entry
-                // breakdown so the studio shows a real engine node instead of an empty pipeline.
-                engineBreakdown: ensureEngineBreakdown(result.stats),
-                validationWarnings: result.stats.validationWarnings,
-                fallbackApplied: result.stats.fallbackApplied,
-                ...(adaptiveTelemetry ? { adaptive: adaptiveTelemetry } : {}),
-                timestamp: Date.now(),
-              };
-              emit("compression.completed", compressionCompletedPayload);
-              void forwardDashboardEventToLiveWs(
-                "compression.completed",
-                compressionCompletedPayload
-              );
-            } catch (_emitErr) {
-              // never propagate into the hot path — but log like the sibling
-              // fire-and-forget blocks so a throwing event bus isn't fully silent.
-              log?.debug?.(
-                "COMPRESSION",
-                "compression.completed emit skipped: " +
-                  (_emitErr instanceof Error ? _emitErr.message : String(_emitErr))
-              );
-            }
-          }
-
-          if (result.compressed || result.stats.fallbackApplied || cavemanOutputModeApplied) {
-            trackCompressionStats(result.stats);
-            compressionAnalyticsRecorded = true;
-            compressionAnalyticsWritePromise = writeCompressionAnalytics({
-              stats: result.stats,
-              provider,
-              effectiveModel,
-              effectiveServiceTier,
-              comboName,
-              mode,
-              compressionComboId: config.compressionComboId,
-              skillRequestId,
-              cavemanOutputModeApplied,
-              cavemanOutputModeIntensity,
-              log,
-            });
-          } else {
-            // Compression was attempted (mode active, engines ran) but produced no
-            // recordable saving — e.g. a Stacked RTK→Caveman pipeline on already-compact
-            // context. Record a skip row so analytics can distinguish "ran but saved
-            // nothing" from "never ran" instead of dropping it silently (#4268).
-            compressionAnalyticsRecorded = true;
-            compressionAnalyticsWritePromise = writeCompressionSkip(
-              {
-                stats: result.stats,
-                provider,
-                effectiveModel,
-                effectiveServiceTier,
-                comboName,
-                mode,
-                compressionComboId: config.compressionComboId,
-                skillRequestId,
-                cavemanOutputModeApplied,
-                cavemanOutputModeIntensity,
-                log,
-              },
-              "no_savings"
-            );
-          }
-
-          if (result.compressed) {
-            recordCompressionCacheStats({
-              compressionInputBody,
-              provider,
-              targetFormat,
-              effectiveModel,
-              mode,
-              stats: result.stats,
-              log,
-            });
-            log?.info?.(
-              "COMPRESSION",
-              `Prompt compressed (${mode}): ${result.stats.originalTokens} -> ${result.stats.compressedTokens} tokens (${result.stats.savingsPercent}% saved, techniques: ${result.stats.techniquesUsed.join(",")})`
-            );
-          }
-        }
-      }
-      if (cavemanOutputModeApplied && !compressionAnalyticsRecorded) {
-        compressionAnalyticsWritePromise = writeCavemanOutputAnalytics({
-          comboName,
-          provider,
-          compressionComboId: config.compressionComboId,
-          estimatedTokens,
-          skillRequestId,
-          cavemanOutputModeIntensity,
-          log,
-        });
-      }
-      emitOutputStyleTelemetry({
-        outputStyleResult,
-        skillRequestId,
-        traceId,
-        effectiveModel,
-        provider,
-        compressionComboId: config.compressionComboId,
-        estimatedTokens,
-        log,
-      });
-    } catch (err) {
-      log?.warn?.(
-        "COMPRESSION",
-        "Compression pipeline error (non-fatal): " +
-          (err instanceof Error ? err.message : String(err))
-      );
-    }
-    // --- End Modular Compression Pipeline ---
-
-    if (!promptCompressionEnabled) {
-      log?.debug?.(
-        "CONTEXT",
-        "Skipping proactive context compression: Prompt Compression disabled"
-      );
-    }
-    let contextLimit = getTokenLimit(provider, effectiveModel);
-
-    if (isCombo && comboName) {
-      log?.info?.("CONTEXT", `Attempting to resolve combo limits for comboName=${comboName}`);
-      try {
-        const { getComboByName } = await import("../../src/lib/localDb");
-        const { parseModel } = await import("../services/model.ts");
-        const { resolveComboTargets } = await import("../services/combo.ts");
-        let comboConfig = await getComboByName(comboName);
-        if (!comboConfig && comboName.startsWith("combo/")) {
-          comboConfig = await getComboByName(comboName.substring(6));
-        }
-        let comboTargetLimits: number[] = [];
-        if (comboConfig) {
-          const allCombosData = await getCombosCached();
-          const targets = resolveComboTargets(
-            comboConfig as unknown as { name: string; models: unknown[] },
-            allCombosData as unknown as { name: string; models: unknown[] }[]
-          );
-          comboTargetLimits = targets.map((t: { modelStr?: string }) => {
-            const parsed = parseModel(t.modelStr);
-            return getTokenLimit(parsed.provider, parsed.model);
-          });
-        }
-        // chatCore executes per concrete target (handleSingleModel resolves
-        // provider/effectiveModel before delegating). Compress against THIS
-        // target's window; min(...allTargets) is only a defensive fallback —
-        // the old unconditional min compressed a 1M-target request at the
-        // smallest sibling's window ("agent keeps forgetting things").
-        const resolved = resolveComboContextLimit({
-          provider,
-          model: effectiveModel,
-          comboTargetLimits,
-        });
-        contextLimit = resolved.limit;
-        log?.info?.(
-          "CONTEXT",
-          `Combo context limit: ${resolved.limit} (source=${resolved.source})`
-        );
-      } catch (err) {
-        log?.warn?.("CONTEXT", "Failed to resolve combo limits for compression: " + err);
-      }
-    }
-
-    const COMPRESSION_THRESHOLD = 0.7;
-    let reservedTokens = 0;
-    if (Array.isArray(body.tools)) {
-      reservedTokens = estimateTokens(body.tools);
-    }
-    const threshold = Math.max(
-      1,
-      Math.floor((Math.max(1, contextLimit) - reservedTokens) * COMPRESSION_THRESHOLD)
-    );
-
-    log?.debug?.(
-      "CONTEXT",
-      `Checking compression: ${estimatedTokens} tokens vs ${threshold} threshold (${contextLimit} limit, ${reservedTokens} reserved)`
-    );
-
-    // Capture pre-compression body so translators can access original message
-    // content even after compression alters it (e.g. stable Kiro conversationId).
-    preCompressionBody = body;
-
-    if (promptCompressionEnabled && estimatedTokens > threshold) {
-      log?.info?.(
-        "CONTEXT",
-        `Proactive compression triggered: ${estimatedTokens} tokens > ${threshold} threshold (${contextLimit} limit)`
-      );
-
-      const compressionResult = compressContext(body, {
-        provider,
-        model: effectiveModel,
-        maxTokens: threshold,
-        reserveTokens: 0,
-      });
-
-      if (compressionResult.compressed) {
-        body = compressionResult.body;
-        const stats = compressionResult.stats;
-        tokensCompressed = Math.max(0, (stats?.original ?? 0) - (stats?.final ?? 0));
-        const layersInfo =
-          stats && "layers" in stats && Array.isArray(stats.layers)
-            ? ` (layers: ${stats.layers.map((l: { name: string }) => l.name).join(", ")})`
-            : "";
-
-        log?.info?.(
-          "CONTEXT",
-          `Context compressed: ${stats.original} → ${stats.final} tokens${layersInfo}`
-        );
-
-        logAuditEvent({
-          action: "context.proactive_compression",
-          actor: apiKeyInfo?.name || "system",
-          target: connectionId || provider || "chat",
-          details: {
-            provider,
-            model: effectiveModel,
-            original_tokens: stats.original,
-            final_tokens: stats.final,
-            layers: "layers" in stats ? stats.layers : undefined,
-          },
-        });
-      } else {
-        log?.debug?.("CONTEXT", `Compression not applied: context already fits within target`);
-      }
-    }
-  } else {
-    log?.debug?.(
-      "CONTEXT",
-      `Skipping compression check: body=${!!body}, hasMessages=${Array.isArray(allMessages)}`
-    );
-  }
+  // Translate request (pass reqLogger for intermediate logging). Prompt/context compression is
+  // intentionally disabled in OmniRoute Slim; keep the original body available to
+  // translators that rely on pre-transform content, but do not load compression
+  // settings, engines, combo profiles, or analytics on the request hot path.
+  const allMessages = body?.messages || body?.contents || body?.request?.contents || [];
+  const preCompressionBody: typeof body | null =
+    body && Array.isArray(allMessages) && allMessages.length > 0 ? body : null;
+  const compressionResponseMeta: string | null = null;
+  const contextEditingEnabled = false;
 
   let translatedBody = body;
   const isClaudePassthrough = sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE;
@@ -1784,20 +1118,6 @@ export async function handleChatCore({
       );
     }
   } catch (error) {
-    // ── Plugin onError hook ──
-    try {
-      const { runOnError } = await import("@/lib/plugins/hooks");
-      await runOnError(
-        { requestId: traceId, body, model, provider, apiKeyInfo, metadata: {} },
-        error instanceof Error ? error : new Error(String(error))
-      );
-    } catch (pluginErr) {
-      log?.debug?.(
-        "PLUGIN",
-        `onError hook error (non-fatal): ${pluginErr instanceof Error ? pluginErr.message : String(pluginErr)}`
-      );
-    }
-
     const parsedStatus = Number(error?.statusCode);
     const statusCode =
       Number.isInteger(parsedStatus) && parsedStatus >= 400 && parsedStatus <= 599
@@ -3615,8 +2935,6 @@ export async function handleChatCore({
           responseToolNameMap
         )
       : responseBody;
-    const memoryExtractionResponse = translatedResponse;
-
     // T26: Strip markdown code blocks if provider format is Claude
     if (sourceFormat === "claude" && !stream) {
       if (typeof translatedResponse?.choices?.[0]?.message?.content === "string") {
@@ -3671,37 +2989,6 @@ export async function handleChatCore({
     }
 
     applyClientUsageBuffer(translatedResponse, body, clientResponseFormat);
-
-    if (memoryOwnerId && memorySettings?.enabled && memorySettings.maxTokens > 0) {
-      const requestMemoryText = extractMemoryTextFromRequestBody(body as Record<string, unknown>);
-      if (requestMemoryText) {
-        extractFacts(requestMemoryText, memoryOwnerId, pipelineSessionId);
-      }
-
-      const memoryText = extractMemoryTextFromResponse(memoryExtractionResponse);
-      if (memoryText) {
-        extractFacts(memoryText, memoryOwnerId, pipelineSessionId);
-      }
-    }
-
-    const customSkillExecutionEnabled =
-      Boolean(memoryOwnerId) && memorySettings?.skillsEnabled === true;
-    const builtinToolNames = webSearchFallbackPlan.toolName ? [webSearchFallbackPlan.toolName] : [];
-    if (customSkillExecutionEnabled || builtinToolNames.length > 0) {
-      const skillSessionId = pipelineSessionId;
-
-      translatedResponse = await handleToolCallExecution(
-        translatedResponse,
-        getSkillsModelIdForFormat(sourceFormat),
-        {
-          apiKeyId: memoryOwnerId || "local",
-          sessionId: skillSessionId,
-          requestId: skillRequestId,
-          builtinToolNames,
-          customSkillExecutionEnabled,
-        }
-      );
-    }
 
     const guardrailContext = buildPostCallGuardrailContext({
       apiKeyInfo,
@@ -4096,25 +3383,6 @@ export async function handleChatCore({
       log,
     });
     // === /Quota Share POST-hook streaming ===
-
-    if (
-      memoryOwnerId &&
-      memorySettings?.enabled &&
-      memorySettings.maxTokens > 0 &&
-      streamStatus === 200
-    ) {
-      const requestMemoryText = extractMemoryTextFromRequestBody(body as Record<string, unknown>);
-      if (requestMemoryText) {
-        extractFacts(requestMemoryText, memoryOwnerId, pipelineSessionId);
-      }
-
-      const streamedMemoryText = extractMemoryTextFromResponse(
-        (streamResponseBody ?? null) as Record<string, unknown> | null
-      );
-      if (streamedMemoryText) {
-        extractFacts(streamedMemoryText, memoryOwnerId, pipelineSessionId);
-      }
-    }
 
     // Semantic cache: store assembled streaming response for future cache hits
     storeStreamingSemanticCacheResponse({

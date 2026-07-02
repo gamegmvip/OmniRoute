@@ -1,24 +1,22 @@
-/**
- * GET /api/gamification/badges/earned — badges earned by a key, or the operator-wide
- * earned set (distinct across all keys) when no `apiKeyId` is supplied. (#3484)
- *
- * LOCAL_ONLY: not process-spawning; management-scoped via requireManagementAuth.
- */
-import { NextRequest, NextResponse } from "next/server";
+import { removedFeatureHeadResponse, removedFeatureOptionsResponse, removedFeatureResponse } from "@/app/api/_removedFeature";
 
-import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import { getBadges, getAllEarnedBadges } from "@/lib/db/gamification";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+export const dynamic = "force-dynamic";
 
-export async function OPTIONS() {
-  return handleCorsOptions();
+const FEATURE = "gamification";
+
+export function GET() {
+  return removedFeatureResponse(FEATURE);
 }
 
-export async function GET(request: NextRequest) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
+export const POST = GET;
+export const PUT = GET;
+export const PATCH = GET;
+export const DELETE = GET;
 
-  const apiKeyId = new URL(request.url).searchParams.get("apiKeyId");
-  const badges = apiKeyId ? getBadges(apiKeyId) : getAllEarnedBadges();
-  return NextResponse.json({ badges }, { headers: CORS_HEADERS });
+export function HEAD() {
+  return removedFeatureHeadResponse();
+}
+
+export function OPTIONS() {
+  return removedFeatureOptionsResponse();
 }
